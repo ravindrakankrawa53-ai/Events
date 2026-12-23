@@ -167,7 +167,10 @@
         <div class="eyebrow">EVENT CONTROL</div>
         <h2>Manage Events</h2>
 
-        <p>Open or close events manually.</p>
+        <p>
+          Open, close and manage your events.
+          Closed or expired events cannot be joined again.
+        </p>
 
         <div id="admin-event-list" class="event-grid">
           <div class="loading-card">Loading events...</div>
@@ -241,6 +244,26 @@
             value="1"
             required
           >
+
+          <!-- QUESTION TIMER -->
+
+          <label for="question-timer">
+            Question Timer (Seconds)
+          </label>
+
+          <input
+            id="question-timer"
+            type="number"
+            min="5"
+            max="600"
+            value="30"
+            required
+          >
+
+          <p>
+            Default timer is 30 seconds.
+            You can set a different timer for every question.
+          </p>
 
           <button type="submit" class="primary-btn">
             Add Question
