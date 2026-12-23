@@ -5,6 +5,9 @@ const quizContent = document.getElementById("quiz-content");
 
 let currentParticipant = null;
 let currentQuestions = [];
+let quizActive = false;
+let quizSubmitting = false;
+let fullscreenExitHandled = false;
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -75,8 +78,15 @@ async function loadEvents() {
   });
 }
 
+// JOIN EVENT + FULLSCREEN
+
 async function joinEvent(event) {
   event.preventDefault();
+
+  if (quizActive || currentParticipant) {
+    alert("A quiz session is already active.");
+    return;
+  }
 
   const form = event.currentTarget;
   const name = form.elements.participantName.value.trim();
@@ -84,6 +94,28 @@ async function joinEvent(event) {
 
   const button = form.querySelector("button");
   button.disabled = true;
+  button.textContent = "Requesting Fullscreen...";
+
+  // Browser fullscreen permission must be requested
+  // directly from the participant's Join Event click.
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+    }
+
+    if (!document.fullscreenElement) {
+      throw new Error("Fullscreen permission was not granted.");
+    }
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "Join Event";
+
+    alert(
+      "Fullscreen is required to join this quiz. Please allow fullscreen and try again."
+    );
+    return;
+  }
+
   button.textContent = "Joining...";
 
   const { data, error } = await db.rpc("join_event", {
@@ -91,10 +123,14 @@ async function joinEvent(event) {
     p_name: name
   });
 
-  button.disabled = false;
-  button.textContent = "Join Event";
-
   if (error) {
+    button.disabled = false;
+    button.textContent = "Join Event";
+
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {});
+    }
+
     alert(error.message);
     return;
   }
@@ -106,14 +142,82 @@ async function joinEvent(event) {
     eventTitle: data.event_title
   };
 
+  quizActive = true;
+  quizSubmitting = false;
+  fullscreenExitHandled = false;
+
   await showQuiz();
 }
+
+// FULLSCREEN EXIT DETECTION
+
+document.addEventListener("fullscreenchange", async () => {
+  if (
+    !quizActive ||
+    quizSubmitting ||
+    fullscreenExitHandled ||
+    document.fullscreenElement
+  ) {
+    return;
+  }
+
+  fullscreenExitHandled = true;
+
+  await forceSubmitQuiz(
+    "Fullscreen exited. Your quiz has been submitted."
+  );
+});
+
+// SUBMIT QUIZ AUTOMATICALLY ON FULLSCREEN EXIT
+
+async function forceSubmitQuiz(message) {
+  if (!currentParticipant || quizSubmitting) return;
+
+  quizSubmitting = true;
+
+  const answers = currentQuestions.map(question => ({
+    question_id: question.id,
+    answer_index: -1
+  }));
+
+  quizContent.innerHTML = `
+    <div class="event-card">
+      <h3>Submitting quiz...</h3>
+      <p>${escapeHTML(message)}</p>
+    </div>
+  `;
+
+  const { data, error } = await db.rpc("submit_event_quiz", {
+    p_event_id: currentParticipant.eventId,
+    p_participant_id: currentParticipant.participantId,
+    p_token: currentParticipant.token,
+    p_answers: answers
+  });
+
+  if (error) {
+    quizSubmitting = false;
+
+    quizContent.innerHTML = `
+      <div class="event-card">
+        <h3>Submission could not be confirmed.</h3>
+        <p>${escapeHTML(error.message)}</p>
+        <p>Please contact the event admin. Do not assume your score was saved.</p>
+      </div>
+    `;
+    return;
+  }
+
+  showSubmissionResult(data, message);
+}
+
+// LOAD QUIZ
 
 async function showQuiz() {
   if (!currentParticipant) return;
 
   quizArea.classList.remove("hidden");
   quizContent.innerHTML = "<p>Loading questions...</p>";
+
   document.getElementById("quiz-title").textContent =
     currentParticipant.eventTitle;
 
@@ -167,10 +271,37 @@ async function showQuiz() {
     .addEventListener("submit", submitQuiz);
 }
 
+// SHOW RESULT
+
+function showSubmissionResult(data, message) {
+  quizContent.innerHTML = `
+    <div class="event-card">
+      <h3>Quiz submitted successfully!</h3>
+      <h2>Your Score: ${escapeHTML(data.score)} / ${escapeHTML(data.total_points)}</h2>
+      <p>Your answers have been saved.</p>
+      <p>${escapeHTML(message)}</p>
+    </div>
+  `;
+
+  quizActive = false;
+  quizSubmitting = false;
+  currentParticipant = null;
+  currentQuestions = [];
+
+  if (document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+}
+
+// NORMAL QUIZ SUBMISSION
+
 async function submitQuiz(event) {
   event.preventDefault();
 
+  if (!currentParticipant || quizSubmitting) return;
+
   const form = event.currentTarget;
+
   const answers = currentQuestions.map(question => {
     const selected = form.querySelector(
       `input[name="question_${question.id}"]:checked`
@@ -181,6 +312,8 @@ async function submitQuiz(event) {
       answer_index: selected ? Number(selected.value) : -1
     };
   });
+
+  quizSubmitting = true;
 
   const button = form.querySelector("button");
   button.disabled = true;
@@ -194,22 +327,15 @@ async function submitQuiz(event) {
   });
 
   if (error) {
+    quizSubmitting = false;
     button.disabled = false;
     button.textContent = "Submit Quiz";
+
     alert(error.message);
     return;
   }
 
-  quizContent.innerHTML = `
-    <div class="event-card">
-      <h3>Quiz submitted successfully!</h3>
-      <h2>Your Score: ${escapeHTML(data.score)} / ${escapeHTML(data.total_points)}</h2>
-      <p>Your answers have been saved.</p>
-    </div>
-  `;
-
-  currentParticipant = null;
-  currentQuestions = [];
+  showSubmissionResult(data, "Your answers have been saved.");
 }
 
 window.loadEvents = loadEvents;
