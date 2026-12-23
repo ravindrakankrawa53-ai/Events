@@ -65,6 +65,7 @@ async function checkAdmin() {
   if (error || !data) {
     await db.auth.signOut();
     setLoggedOut();
+
     showMessage(
       "login-message",
       "This account does not have EventX admin permission.",
@@ -105,6 +106,7 @@ loginForm.addEventListener("submit", async event => {
 
   if (adminError || !admin) {
     await db.auth.signOut();
+
     showMessage(
       "login-message",
       "You are not registered as an EventX admin.",
@@ -157,9 +159,14 @@ async function loadAdminEvents() {
   } else {
     eventList.innerHTML = adminEvents.map(event => `
       <article class="event-card">
-        <span class="event-status">${safe(event.status.toUpperCase())}</span>
+
+        <span class="event-status">
+          ${safe(event.status.toUpperCase())}
+        </span>
+
         <h3>${safe(event.title)}</h3>
         <p>${safe(event.description)}</p>
+
         <p><strong>Event Code:</strong> ${safe(event.event_code)}</p>
         <p><strong>Prize:</strong> ${safe(event.prize || "Not announced")}</p>
         <p><strong>Start:</strong> ${safe(event.start_at || "Not set")}</p>
@@ -167,17 +174,32 @@ async function loadAdminEvents() {
 
         ${
           event.status === "open"
-          ? `<button class="secondary-btn" data-event-action="closed"
-              data-event-id="${safe(event.id)}">CLOSE EVENT</button>`
-          : `<button class="primary-btn" data-event-action="open"
-              data-event-id="${safe(event.id)}">OPEN EVENT</button>`
+          ? `<button class="secondary-btn"
+              data-event-action="closed"
+              data-event-id="${safe(event.id)}">
+              CLOSE EVENT
+            </button>`
+          : `<button class="primary-btn"
+              data-event-action="open"
+              data-event-id="${safe(event.id)}">
+              OPEN EVENT
+            </button>`
         }
+
+        <button class="secondary-btn"
+          data-delete-event="true"
+          data-event-id="${safe(event.id)}"
+          style="background:#b42323; margin-top:10px;">
+          DELETE EVENT
+        </button>
+
       </article>
     `).join("");
   }
 
   updateEventSelects();
 }
+
 
 function updateEventSelects() {
   const options = adminEvents.map(event => `
@@ -198,9 +220,13 @@ createEventForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   const title = document.getElementById("event-title").value.trim();
+
   const description =
     document.getElementById("event-description").value.trim();
-  const prize = document.getElementById("event-prize").value.trim();
+
+  const prize =
+    document.getElementById("event-prize").value.trim();
+
   const eventCode =
     document.getElementById("event-code").value.trim().toUpperCase();
 
@@ -210,10 +236,13 @@ createEventForm.addEventListener("submit", async event => {
   const startAt = new Date(startValue);
   const endAt = new Date(endValue);
 
-  if (!startValue || !endValue ||
-      Number.isNaN(startAt.getTime()) ||
-      Number.isNaN(endAt.getTime()) ||
-      endAt <= startAt) {
+  if (
+    !startValue ||
+    !endValue ||
+    Number.isNaN(startAt.getTime()) ||
+    Number.isNaN(endAt.getTime()) ||
+    endAt <= startAt
+  ) {
     showMessage(
       "create-event-message",
       "Please select valid start and end times.",
@@ -251,26 +280,100 @@ createEventForm.addEventListener("submit", async event => {
   }
 
   showMessage("create-event-message", "Event created successfully!");
+
   createEventForm.reset();
 
   await loadAdminEvents();
 });
 
 
-// OPEN / CLOSE EVENTS
+// OPEN / CLOSE / DELETE EVENTS
 
 eventList.addEventListener("click", async event => {
-  const button = event.target.closest("[data-event-action]");
-  if (!button) return;
 
-  const eventId = button.dataset.eventId;
-  const newStatus = button.dataset.eventAction;
+  const deleteButton = event.target.closest("[data-delete-event]");
+  const actionButton = event.target.closest("[data-event-action]");
+
+
+  // DELETE EVENT
+
+  if (deleteButton) {
+
+    const eventId = deleteButton.dataset.eventId;
+
+    const selectedEvent = adminEvents.find(
+      item => String(item.id) === String(eventId)
+    );
+
+    if (!selectedEvent) {
+      showMessage("event-action-message", "Event not found.", true);
+      return;
+    }
+
+    const confirmed = confirm(
+      `WARNING: Permanently delete "${selectedEvent.title}"?\n\n` +
+      "All questions, participants and submissions of this event " +
+      "will also be deleted.\n\nThis action cannot be undone."
+    );
+
+    if (!confirmed) return;
+
+    deleteButton.disabled = true;
+    deleteButton.textContent = "DELETING...";
+
+    const { data, error } = await db
+      .from("events")
+      .delete()
+      .eq("id", eventId)
+      .select("id");
+
+    if (error) {
+      deleteButton.disabled = false;
+      deleteButton.textContent = "DELETE EVENT";
+
+      showMessage(
+        "event-action-message",
+        error.message,
+        true
+      );
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      deleteButton.disabled = false;
+      deleteButton.textContent = "DELETE EVENT";
+
+      showMessage(
+        "event-action-message",
+        "Event was not deleted. Check admin DELETE permission in Supabase.",
+        true
+      );
+      return;
+    }
+
+    showMessage(
+      "event-action-message",
+      "Event and its related data deleted successfully!"
+    );
+
+    await loadAdminEvents();
+
+    return;
+  }
+
+
+  // OPEN / CLOSE EVENT
+
+  if (!actionButton) return;
+
+  const eventId = actionButton.dataset.eventId;
+  const newStatus = actionButton.dataset.eventAction;
 
   if (!confirm(`Are you sure you want to ${newStatus} this event?`)) {
     return;
   }
 
-  button.disabled = true;
+  actionButton.disabled = true;
 
   const { error } = await db
     .from("events")
@@ -278,14 +381,21 @@ eventList.addEventListener("click", async event => {
     .eq("id", eventId);
 
   if (error) {
-    button.disabled = false;
-    showMessage("event-action-message", error.message, true);
+    actionButton.disabled = false;
+
+    showMessage(
+      "event-action-message",
+      error.message,
+      true
+    );
     return;
   }
 
   showMessage(
     "event-action-message",
-    `Event ${newStatus.toUpperCase()} successfully.`
+    newStatus === "closed"
+      ? "Event closed successfully. Public status will show EXPIRED."
+      : "Event opened successfully."
   );
 
   await loadAdminEvents();
@@ -315,12 +425,17 @@ questionForm.addEventListener("submit", async event => {
     document.getElementById("question-points").value
   );
 
-  const timerSeconds = Number(
-    document.getElementById("question-timer").value
-  );
+  const timerInput = document.getElementById("question-timer");
+
+  const timerSeconds = Number(timerInput?.value || 30);
 
   if (!eventId) {
     showMessage("question-message", "Select an event first.", true);
+    return;
+  }
+
+  if (!questionText) {
+    showMessage("question-message", "Enter question text.", true);
     return;
   }
 
@@ -329,13 +444,25 @@ questionForm.addEventListener("submit", async event => {
     return;
   }
 
+  if (
+    !Number.isInteger(correctAnswer) ||
+    correctAnswer < 0 ||
+    correctAnswer > 3
+  ) {
+    showMessage("question-message", "Select a valid correct answer.", true);
+    return;
+  }
+
   if (!Number.isInteger(points) || points < 1 || points > 100) {
     showMessage("question-message", "Points must be between 1 and 100.", true);
     return;
   }
 
-  if (!Number.isInteger(timerSeconds) ||
-      timerSeconds < 5 || timerSeconds > 600) {
+  if (
+    !Number.isInteger(timerSeconds) ||
+    timerSeconds < 5 ||
+    timerSeconds > 600
+  ) {
     showMessage(
       "question-message",
       "Question timer must be between 5 and 600 seconds.",
@@ -363,16 +490,21 @@ questionForm.addEventListener("submit", async event => {
   }
 
   showMessage("question-message", "Question added successfully!");
+
   questionForm.reset();
 
   document.getElementById("question-points").value = 1;
-  document.getElementById("question-timer").value = 30;
+
+  if (timerInput) {
+    timerInput.value = 30;
+  }
 });
 
 
 // RESULTS AND QUESTION ANALYTICS
 
 resultsEvent.addEventListener("change", async () => {
+
   const eventId = resultsEvent.value;
 
   const participantBox =
@@ -387,9 +519,12 @@ resultsEvent.addEventListener("change", async () => {
   if (!eventId) {
     participantBox.innerHTML =
       '<div class="loading-card">Select an event.</div>';
+
     summaryBox.innerHTML = "";
+
     analyticsBox.innerHTML =
       '<div class="loading-card">Select an event.</div>';
+
     return;
   }
 
@@ -399,20 +534,25 @@ resultsEvent.addEventListener("change", async () => {
   analyticsBox.innerHTML =
     '<div class="loading-card">Loading analytics...</div>';
 
-  const [participantsResult, submissionsResult, questionsResult] =
-    await Promise.all([
-      db.from("participants")
-        .select("id,name,score,joined_at")
-        .eq("event_id", eventId),
+  const [
+    participantsResult,
+    submissionsResult,
+    questionsResult
+  ] = await Promise.all([
 
-      db.from("submissions")
-        .select("participant_id,answers,score,submitted_at")
-        .eq("event_id", eventId),
+    db.from("participants")
+      .select("id,name,score,joined_at")
+      .eq("event_id", eventId),
 
-      db.from("questions")
-        .select("id,question_text,options,correct_answer,points")
-        .eq("event_id", eventId)
-    ]);
+    db.from("submissions")
+      .select("participant_id,answers,score,submitted_at")
+      .eq("event_id", eventId),
+
+    db.from("questions")
+      .select("id,question_text,options,correct_answer,points")
+      .eq("event_id", eventId)
+
+  ]);
 
   const errors = [
     participantsResult.error,
@@ -421,10 +561,13 @@ resultsEvent.addEventListener("change", async () => {
   ].filter(Boolean);
 
   if (errors.length) {
+
     participantBox.innerHTML =
       `<div class="loading-card">${safe(errors[0].message)}</div>`;
+
     analyticsBox.innerHTML =
       `<div class="loading-card">${safe(errors[0].message)}</div>`;
+
     return;
   }
 
@@ -436,12 +579,10 @@ resultsEvent.addEventListener("change", async () => {
     submissions.map(item => [item.participant_id, item])
   );
 
-  const questionMap = new Map(
-    questions.map(question => [question.id, question])
-  );
-
   const leaderboard = participants.map(person => {
+
     const submission = submissionMap.get(person.id);
+
     const answers = Array.isArray(submission?.answers)
       ? submission.answers
       : [];
@@ -451,18 +592,23 @@ resultsEvent.addEventListener("change", async () => {
     let unanswered = 0;
 
     questions.forEach(question => {
+
       const answer = answers.find(
         item => item.question_id === question.id
       );
 
-      if (!answer || !Number.isInteger(answer.answer_index) ||
-          answer.answer_index < 0) {
+      if (
+        !answer ||
+        !Number.isInteger(answer.answer_index) ||
+        answer.answer_index < 0
+      ) {
         unanswered++;
       } else if (answer.answer_index === question.correct_answer) {
         correct++;
       } else {
         wrong++;
       }
+
     });
 
     return {
@@ -473,19 +619,20 @@ resultsEvent.addEventListener("change", async () => {
       unanswered,
       submitted: Boolean(submission)
     };
-  }).sort((a, b) => b.score - a.score);
 
-  const totalSubmissions = submissions.length;
+  }).sort((a, b) => b.score - a.score);
 
   summaryBox.innerHTML = `
     <article class="event-card">
       <h3>${participants.length}</h3>
       <p>Total Participants</p>
     </article>
+
     <article class="event-card">
-      <h3>${totalSubmissions}</h3>
+      <h3>${submissions.length}</h3>
       <p>Submitted Quizzes</p>
     </article>
+
     <article class="event-card">
       <h3>${questions.length}</h3>
       <p>Total Questions</p>
@@ -493,47 +640,70 @@ resultsEvent.addEventListener("change", async () => {
   `;
 
   if (!leaderboard.length) {
+
     participantBox.innerHTML =
       '<div class="loading-card">No participants yet.</div>';
+
   } else {
+
     participantBox.innerHTML = leaderboard.map((person, index) => `
       <article class="event-card">
+
         <span class="event-status">
           ${index === 0 && person.submitted ? "TOP SCORE" : "PARTICIPANT"}
         </span>
+
         <h3>#${index + 1} ${safe(person.name)}</h3>
+
         <p><strong>Score:</strong> ${person.score}</p>
         <p><strong>Correct:</strong> ${person.correct}</p>
         <p><strong>Wrong:</strong> ${person.wrong}</p>
         <p><strong>Unanswered:</strong> ${person.unanswered}</p>
-        <p><strong>Status:</strong> ${person.submitted ? "Submitted" : "Not submitted"}</p>
+
+        <p>
+          <strong>Status:</strong>
+          ${person.submitted ? "Submitted" : "Not submitted"}
+        </p>
+
         <p><strong>Joined:</strong> ${safe(person.joined_at)}</p>
+
       </article>
     `).join("");
+
   }
+
 
   // QUESTION ANALYTICS
 
   if (!questions.length) {
+
     analyticsBox.innerHTML =
       '<div class="loading-card">No questions added yet.</div>';
+
     return;
   }
 
   analyticsBox.innerHTML = questions.map((question, index) => {
+
     let answered = 0;
     let correct = 0;
     let wrong = 0;
 
     submissions.forEach(submission => {
+
       const answer = Array.isArray(submission.answers)
         ? submission.answers.find(
             item => item.question_id === question.id
           )
         : null;
 
-      if (!answer || !Number.isInteger(answer.answer_index) ||
-          answer.answer_index < 0) return;
+      if (
+        !answer ||
+        !Number.isInteger(answer.answer_index) ||
+        answer.answer_index < 0
+      ) {
+        return;
+      }
 
       answered++;
 
@@ -542,6 +712,7 @@ resultsEvent.addEventListener("change", async () => {
       } else {
         wrong++;
       }
+
     });
 
     const correctPercent = answered
@@ -550,17 +721,25 @@ resultsEvent.addEventListener("change", async () => {
 
     return `
       <article class="event-card">
-        <span class="event-status">QUESTION ${index + 1}</span>
+
+        <span class="event-status">
+          QUESTION ${index + 1}
+        </span>
+
         <h3>${safe(question.question_text)}</h3>
+
         <p><strong>Attempted:</strong> ${answered}</p>
         <p><strong>Correct:</strong> ${correct}</p>
         <p><strong>Wrong:</strong> ${wrong}</p>
         <p><strong>Not answered:</strong> ${submissions.length - answered}</p>
         <p><strong>Correct rate:</strong> ${correctPercent}%</p>
         <p><strong>Points:</strong> ${question.points}</p>
+
       </article>
     `;
+
   }).join("");
+
 });
 
 
