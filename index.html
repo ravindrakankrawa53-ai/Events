@@ -1,1 +1,73 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EventX - Play. Answer. Win.</title>
+  <meta name="description" content="Discover events, join quizzes and compete on EventX.">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="index.html" class="logo">Event<span>X</span></a>
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#events">Events</a>
+      <a href="admin.html">Admin</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero container" id="home">
+      <div class="eyebrow">WELCOME TO EVENTX</div>
+      <h1>Play. Answer.<br><span>Win.</span></h1>
+      <p>Discover exciting events, participate in quizzes, test your knowledge and win amazing prizes.</p>
+      <a href="#events" class="primary-btn">Explore Events</a>
+
+      <div class="hero-info">
+        <div><strong>01</strong><span>Find Events</span></div>
+        <div><strong>02</strong><span>Answer Questions</span></div>
+        <div><strong>03</strong><span>Win Prizes</span></div>
+      </div>
+    </section>
+
+    <section class="container events-section" id="events">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">DISCOVER & PARTICIPATE</div>
+          <h2>Explore Events</h2>
+          <p>Find an event and join the challenge.</p>
+        </div>
+        <button class="secondary-btn" onclick="loadEvents()">Refresh</button>
+      </div>
+
+      <div class="filter-tabs">
+        <span class="filter-label">ALL EVENTS</span>
+        <span class="filter-label">LIVE</span>
+        <span class="filter-label">UPCOMING</span>
+        <span class="filter-label">EXPIRED</span>
+      </div>
+
+      <div id="event-list" class="event-grid">
+        <div class="loading-card">Loading events...</div>
+      </div>
+    </section>
+
+    <section class="container quiz-section hidden" id="quiz-area">
+      <div class="eyebrow">PARTICIPANT AREA</div>
+      <h2 id="quiz-title">Join Event</h2>
+      <div id="quiz-content"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="logo">Event<span>X</span></div>
+    <p>Play. Answer. Win.</p>
+    <p>© 2026 EventX. All rights reserved.</p>
+  </footer>
+</body>
+</html>
