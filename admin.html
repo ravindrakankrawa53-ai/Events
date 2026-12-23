@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>EventX Admin Dashboard</title>
+  <meta name="description" content="Manage EventX events, questions and results.">
+
+  <link rel="stylesheet" href="style.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="admin.js" defer></script>
+</head>
+
+<body>
+
+  <header class="topbar">
+    <a href="index.html" class="logo">Event<span>X</span></a>
+
+    <nav>
+      <a href="index.html">View Website</a>
+      <a href="#dashboard">Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- ADMIN LOGIN -->
+
+    <section id="login-section" class="quiz-section">
+      <div class="eyebrow">EVENTX MANAGEMENT</div>
+
+      <h2>Admin Login</h2>
+
+      <p>Login to manage your events and participants.</p>
+
+      <form id="admin-login" class="event-card">
+
+        <label for="admin-email">Email Address</label>
+        <input
+          id="admin-email"
+          type="email"
+          placeholder="Enter admin email"
+          required
+        >
+
+        <label for="admin-password">Password</label>
+        <input
+          id="admin-password"
+          type="password"
+          placeholder="Enter password"
+          required
+        >
+
+        <button type="submit" class="primary-btn">
+          Login to Dashboard
+        </button>
+
+      </form>
+
+      <p id="login-message" role="status"></p>
+    </section>
+
+
+    <!-- ADMIN DASHBOARD -->
+
+    <section id="dashboard" class="quiz-section hidden">
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">CONTROL CENTER</div>
+          <h2>Admin Dashboard</h2>
+          <p>Manage your EventX platform.</p>
+          <p id="admin-user-email"></p>
+        </div>
+
+        <button id="logout-btn" class="secondary-btn">
+          Logout
+        </button>
+      </div>
+
+
+      <!-- DASHBOARD NAVIGATION -->
+
+      <div class="filter-tabs">
+        <a class="filter-label" href="#create-event">CREATE EVENT</a>
+        <a class="filter-label" href="#manage-events">MANAGE EVENTS</a>
+        <a class="filter-label" href="#add-questions">ADD QUESTIONS</a>
+        <a class="filter-label" href="#results">RESULTS</a>
+      </div>
+
+
+      <!-- CREATE EVENT -->
+
+      <section id="create-event" class="events-section">
+
+        <div class="eyebrow">NEW EVENT</div>
+        <h2>Create Event</h2>
+
+        <form id="create-event-form" class="event-card">
+
+          <label for="event-title">Event Name</label>
+          <input
+            id="event-title"
+            type="text"
+            maxlength="120"
+            placeholder="Example: Weekly Quiz Challenge"
+            required
+          >
+
+          <label for="event-description">Description</label>
+          <textarea
+            id="event-description"
+            rows="3"
+            placeholder="Write event details..."
+          ></textarea>
+
+          <label for="event-prize">Prize Details</label>
+          <input
+            id="event-prize"
+            type="text"
+            maxlength="200"
+            placeholder="Example: Winner gets a gift hamper"
+          >
+
+          <label for="event-code">Event Code</label>
+          <input
+            id="event-code"
+            type="text"
+            maxlength="40"
+            placeholder="Example: EVENT2027"
+            required
+          >
+
+          <label for="event-start">Start Date & Time</label>
+          <input
+            id="event-start"
+            type="datetime-local"
+            required
+          >
+
+          <label for="event-end">End Date & Time</label>
+          <input
+            id="event-end"
+            type="datetime-local"
+            required
+          >
+
+          <button type="submit" class="primary-btn">
+            Create Event
+          </button>
+
+        </form>
+
+        <p id="create-event-message" role="status"></p>
+
+      </section>
+
+
+      <!-- MANAGE EVENTS -->
+
+      <section id="manage-events" class="events-section">
+
+        <div class="eyebrow">EVENT CONTROL</div>
+        <h2>Manage Events</h2>
+
+        <p>Open or close events manually.</p>
+
+        <div id="admin-event-list" class="event-grid">
+          <div class="loading-card">Loading events...</div>
+        </div>
+
+        <p id="event-action-message" role="status"></p>
+
+      </section>
+
+
+      <!-- ADD QUESTIONS -->
+
+      <section id="add-questions" class="events-section">
+
+        <div class="eyebrow">QUIZ BUILDER</div>
+        <h2>Add Questions</h2>
+
+        <form id="add-question-form" class="event-card">
+
+          <label for="question-event">
+            Select Event
+          </label>
+
+          <select id="question-event" required>
+            <option value="">Select an event</option>
+          </select>
+
+          <label for="question-text">
+            Question
+          </label>
+
+          <textarea
+            id="question-text"
+            rows="3"
+            placeholder="Enter your question..."
+            required
+          ></textarea>
+
+          <label for="option-0">Option A</label>
+          <input id="option-0" type="text" required>
+
+          <label for="option-1">Option B</label>
+          <input id="option-1" type="text" required>
+
+          <label for="option-2">Option C</label>
+          <input id="option-2" type="text" required>
+
+          <label for="option-3">Option D</label>
+          <input id="option-3" type="text" required>
+
+          <label for="correct-answer">
+            Correct Answer
+          </label>
+
+          <select id="correct-answer" required>
+            <option value="0">Option A</option>
+            <option value="1">Option B</option>
+            <option value="2">Option C</option>
+            <option value="3">Option D</option>
+          </select>
+
+          <label for="question-points">
+            Points
+          </label>
+
+          <input
+            id="question-points"
+            type="number"
+            min="1"
+            max="100"
+            value="1"
+            required
+          >
+
+          <button type="submit" class="primary-btn">
+            Add Question
+          </button>
+
+        </form>
+
+        <p id="question-message" role="status"></p>
+
+      </section>
+
+
+      <!-- PARTICIPANT RESULTS -->
+
+      <section id="results" class="events-section">
+
+        <div class="eyebrow">PERFORMANCE ANALYTICS</div>
+        <h2>Participant Results</h2>
+
+        <label for="results-event">
+          Select Event
+        </label>
+
+        <select id="results-event">
+          <option value="">Select an event</option>
+        </select>
+
+        <div id="results-summary" class="event-grid"></div>
+
+        <div id="participant-results" class="event-grid">
+          <div class="loading-card">
+            Select an event to view results.
+          </div>
+        </div>
+
+      </section>
+
+
+      <!-- QUESTION ANALYTICS -->
+
+      <section id="question-analytics" class="events-section">
+
+        <div class="eyebrow">QUESTION PERFORMANCE</div>
+        <h2>Question Analytics</h2>
+
+        <p>
+          See how many participants answered each question
+          correctly or incorrectly.
+        </p>
+
+        <div id="question-analytics-list" class="event-grid">
+          <div class="loading-card">
+            Select an event to view question analytics.
+          </div>
+        </div>
+
+      </section>
+
+    </section>
+
+  </main>
+
+
+  <footer>
+    <div class="logo">Event<span>X</span></div>
+    <p>EventX Admin Panel</p>
+    <p>© 2026 EventX. All rights reserved.</p>
+  </footer>
+
+</body>
+</html>
