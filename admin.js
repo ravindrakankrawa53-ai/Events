@@ -292,7 +292,7 @@ eventList.addEventListener("click", async event => {
 });
 
 
-// ADD QUESTIONS
+// ADD QUESTIONS WITH TIMER
 
 questionForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -315,6 +315,10 @@ questionForm.addEventListener("submit", async event => {
     document.getElementById("question-points").value
   );
 
+  const timerSeconds = Number(
+    document.getElementById("question-timer").value
+  );
+
   if (!eventId) {
     showMessage("question-message", "Select an event first.", true);
     return;
@@ -330,6 +334,16 @@ questionForm.addEventListener("submit", async event => {
     return;
   }
 
+  if (!Number.isInteger(timerSeconds) ||
+      timerSeconds < 5 || timerSeconds > 600) {
+    showMessage(
+      "question-message",
+      "Question timer must be between 5 and 600 seconds.",
+      true
+    );
+    return;
+  }
+
   showMessage("question-message", "Adding question...");
 
   const { error } = await db
@@ -339,7 +353,8 @@ questionForm.addEventListener("submit", async event => {
       question_text: questionText,
       options,
       correct_answer: correctAnswer,
-      points
+      points,
+      timer_seconds: timerSeconds
     });
 
   if (error) {
@@ -351,6 +366,7 @@ questionForm.addEventListener("submit", async event => {
   questionForm.reset();
 
   document.getElementById("question-points").value = 1;
+  document.getElementById("question-timer").value = 30;
 });
 
 
