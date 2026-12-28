@@ -5,194 +5,122 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>EventX - Play. Answer. Win.</title>
-
-  <meta
-    name="description"
-    content="Discover events, join quizzes and compete on EventX."
-  >
+  <title>EventX - Competitions & Events</title>
 
   <link rel="stylesheet" href="style.css">
 
+  <!-- Supabase Configuration -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+
+  <!-- Main Application Script -->
   <script src="app.js" defer></script>
 </head>
 
 <body>
 
-  <!-- HEADER -->
-  <header class="topbar">
-    <a href="index.html" class="logo">
-      Event<span>X</span>
-    </a>
+  <!-- =========================
+       HEADER / NAVIGATION
+  ========================== -->
 
-    <nav>
-      <a href="#home">Home</a>
-      <a href="#events">Events</a>
-      <a href="#lucky-wheel">Lucky Wheel</a>
-      <a href="admin.html">Admin</a>
-    </nav>
+  <header class="main-header">
+    <div class="container nav-container">
+
+      <a href="#home" class="logo">
+        Event<span>X</span>
+      </a>
+
+      <nav class="main-nav">
+        <a href="#home">Home</a>
+        <a href="#events">Events</a>
+        <a href="#lucky-wheel">Lucky Wheel</a>
+        <a href="admin.html">Admin</a>
+      </nav>
+
+    </div>
   </header>
 
 
   <main>
 
-    <!-- HERO SECTION -->
-    <section class="hero container" id="home">
+    <!-- =========================
+         HOME SECTION
+    ========================== -->
 
-      <div class="eyebrow">WELCOME TO EVENTX</div>
+    <section id="home" class="hero-section">
 
-      <h1>
-        Play. Answer.<br>
-        <span>Win.</span>
-      </h1>
+      <div class="container hero-content">
 
-      <p>
-        Discover exciting events, participate in quizzes,
-        test your knowledge and win amazing prizes.
-      </p>
+        <p class="hero-tag">WELCOME TO EVENTX</p>
 
-      <a href="#events" class="primary-btn">
-        Explore Events
-      </a>
+        <h1>
+          Compete. Participate.
+          <span>Win.</span>
+        </h1>
 
-      <div class="hero-info">
+        <p>
+          Join exciting competitions, participate in quizzes
+          and become a champion.
+        </p>
 
-        <div>
-          <strong>01</strong>
-          <span>Find Events</span>
-        </div>
-
-        <div>
-          <strong>02</strong>
-          <span>Answer Questions</span>
-        </div>
-
-        <div>
-          <strong>03</strong>
-          <span>Win Prizes</span>
-        </div>
+        <a href="#events" class="primary-btn">
+          Explore Events
+        </a>
 
       </div>
 
     </section>
 
 
-    <!-- EVENTS SECTION -->
-    <section class="container events-section" id="events">
+    <!-- =========================
+         EVENTS SECTION
+    ========================== -->
 
-      <div class="section-heading">
+    <section id="events" class="section">
 
-        <div>
-          <div class="eyebrow">DISCOVER & PARTICIPATE</div>
-          <h2>Explore Events</h2>
-          <p>Find an event and join the challenge.</p>
-        </div>
+      <div class="container">
 
-        <button
-          class="secondary-btn"
-          onclick="loadEvents()"
-          type="button"
-        >
-          Refresh
-        </button>
-
-      </div>
-
-
-      <div class="filter-tabs">
-        <span class="filter-label">ALL EVENTS</span>
-        <span class="filter-label">LIVE</span>
-        <span class="filter-label">UPCOMING</span>
-        <span class="filter-label">EXPIRED</span>
-      </div>
-
-
-      <div id="event-list" class="event-grid">
-
-        <div class="loading-card">
-          Loading events...
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- PUBLIC LUCKY WHEEL -->
-    <section
-      class="container lucky-wheel-section"
-      id="lucky-wheel"
-    >
-
-      <div class="section-heading">
-        <div>
-          <div class="eyebrow">RANDOM SELECTION</div>
-          <h2>Lucky Wheel</h2>
+        <div class="section-heading">
+          <p class="section-tag">PARTICIPATE</p>
+          <h2>Available Events</h2>
           <p>
-            Add your name to the wheel and see what it selects.
+            Explore available competitions and join your event.
           </p>
         </div>
-      </div>
 
+        <div id="event-list" class="event-grid">
 
-      <div class="lucky-wheel-card">
-
-        <div class="wheel-container">
-
-          <div class="wheel-pointer"></div>
-
-          <canvas
-            id="lucky-wheel-canvas"
-            width="500"
-            height="500"
-            aria-label="Lucky Wheel"
-          >
-            Lucky Wheel
-          </canvas>
-
-        </div>
-
-
-        <div class="wheel-controls">
-
-          <h3>Try Your Luck</h3>
-
-          <p id="wheel-message" aria-live="polite">
-            Loading wheel names...
-          </p>
-
-          <button
-            type="button"
-            class="primary-btn"
-            id="spin-wheel-btn"
-          >
-            SPIN THE WHEEL
-          </button>
-
-          <div
-            id="wheel-result"
-            class="wheel-result"
-            aria-live="polite"
-          >
-            Your result will appear here.
+          <div class="loading-card">
+            Loading events...
           </div>
 
         </div>
 
+      </div>
 
-        <div class="official-result-box">
+    </section>
 
-          <div class="eyebrow">ADMIN ANNOUNCEMENT</div>
 
-          <h3>Official Wheel Result</h3>
+    <!-- =========================
+         QUIZ SECTION
+    ========================== -->
 
-          <p
-            id="official-wheel-result"
-            aria-live="polite"
-          >
-            No official result announced yet.
+    <section id="quiz-area" class="section hidden">
+
+      <div class="container">
+
+        <div class="section-heading">
+          <p class="section-tag">YOUR CHALLENGE</p>
+
+          <h2 id="quiz-title">
+            Event Quiz
+          </h2>
+        </div>
+
+        <div id="quiz-content" class="quiz-content">
+
+          <p>
+            Your quiz will appear here.
           </p>
 
         </div>
@@ -202,37 +130,117 @@
     </section>
 
 
-    <!-- QUIZ SECTION -->
-    <section
-      class="container quiz-section hidden"
-      id="quiz-area"
-    >
+    <!-- =========================
+         LUCKY WHEEL SECTION
+    ========================== -->
 
-      <div class="eyebrow">PARTICIPANT AREA</div>
+    <section id="lucky-wheel" class="section lucky-wheel-section">
 
-      <h2 id="quiz-title">
-        Join Event
-      </h2>
+      <div class="container">
 
-      <div id="quiz-content"></div>
+        <div class="section-heading">
+
+          <p class="section-tag">RANDOM SELECTION</p>
+
+          <h2>Lucky Wheel</h2>
+
+          <p>
+            Spin the wheel and see which name gets selected!
+          </p>
+
+        </div>
+
+
+        <div class="lucky-wheel-card">
+
+          <div class="wheel-container">
+
+            <!-- Pointer -->
+            <div class="wheel-pointer"></div>
+
+            <!-- Wheel Canvas -->
+            <canvas
+              id="lucky-wheel-canvas"
+              width="500"
+              height="500"
+            >
+              Your browser does not support canvas.
+            </canvas>
+
+          </div>
+
+
+          <!-- Spin Button -->
+          <button
+            type="button"
+            id="spin-wheel-btn"
+            class="primary-btn"
+          >
+            SPIN THE WHEEL
+          </button>
+
+
+          <!-- Wheel Message -->
+          <p
+            id="wheel-message"
+            class="wheel-message"
+            aria-live="polite"
+          >
+            Loading wheel names...
+          </p>
+
+
+          <!-- Random Result -->
+          <div
+            id="wheel-result"
+            class="wheel-result"
+            aria-live="polite"
+          ></div>
+
+
+          <!-- Official Result -->
+          <div class="official-result-card">
+
+            <h3>Official EventX Result</h3>
+
+            <p>
+              Officially selected name:
+            </p>
+
+            <h2 id="official-wheel-result">
+              No official result yet
+            </h2>
+
+          </div>
+
+        </div>
+
+      </div>
 
     </section>
 
   </main>
 
 
-  <!-- FOOTER -->
-  <footer>
+  <!-- =========================
+       FOOTER
+  ========================== -->
 
-    <div class="logo">
-      Event<span>X</span>
+  <footer class="main-footer">
+
+    <div class="container">
+
+      <h2>Event<span>X</span></h2>
+
+      <p>
+        A platform for competitions, quizzes and events.
+      </p>
+
+      <p class="copyright">
+        © 2026 EventX. All rights reserved.
+      </p>
+
     </div>
-
-    <p>Play. Answer. Win.</p>
-
-    <p>
-      © 2026 EventX. All rights reserved.
-    </p>
 
   </footer>
 
