@@ -19,8 +19,9 @@ let fullscreenExitHandled = false;
 let pendingExitSubmission = false;
 let questionChanging = false;
 
+
 // -----------------------------
-// HTML SAFETY
+// HTML AND IMAGE SAFETY
 // -----------------------------
 
 function escapeHTML(value) {
@@ -33,10 +34,30 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function safeImageSrc(value) {
+  if (!value || typeof value !== "string") return "";
+
+  try {
+    const url = new URL(value);
+
+    if (url.protocol !== "https:") return "";
+
+    return escapeHTML(url.href);
+  } catch {
+    return "";
+  }
+}
+
 function formatDate(value) {
   if (!value) return "Not specified";
-  return new Date(value).toLocaleString();
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Not specified";
+
+  return date.toLocaleString();
 }
+
 
 // -----------------------------
 // LOAD EVENTS
@@ -133,6 +154,7 @@ async function loadEvents() {
   });
 }
 
+
 // -----------------------------
 // JOIN EVENT + FULLSCREEN
 // -----------------------------
@@ -176,7 +198,9 @@ async function joinEvent(event) {
   if (error) {
     button.disabled = false;
     button.textContent = "Join Event";
+
     await exitFullscreen();
+
     alert(error.message);
     return;
   }
@@ -200,6 +224,7 @@ async function joinEvent(event) {
 
   await showQuiz();
 }
+
 
 // -----------------------------
 // LOAD QUESTIONS
@@ -230,6 +255,7 @@ async function showQuiz() {
       `<p>Unable to load quiz: ${escapeHTML(error.message)}</p>`;
 
     quizActive = false;
+
     await exitFullscreen();
     return;
   }
@@ -238,12 +264,13 @@ async function showQuiz() {
 
   if (currentQuestions.length === 0) {
     quizContent.innerHTML = "<p>No questions available.</p>";
+
     quizActive = false;
+
     await exitFullscreen();
     return;
   }
 
-  // Every question starts unanswered.
   currentQuestions.forEach(question => {
     participantAnswers[question.id] = -1;
   });
@@ -258,6 +285,7 @@ async function showQuiz() {
   renderCurrentQuestion();
 }
 
+
 // -----------------------------
 // QUESTION TIMER
 // -----------------------------
@@ -265,7 +293,6 @@ async function showQuiz() {
 function getQuestionTime(question) {
   const seconds = Number(question.timer_seconds);
 
-  // Fallback: 30 seconds if timer_seconds is missing.
   return Number.isFinite(seconds) && seconds >= 1
     ? Math.floor(seconds)
     : 30;
@@ -330,6 +357,62 @@ function updateTimerDisplay() {
     remaining <= 5 ? "#ef4444" : "#22c55e";
 }
 
+
+// -----------------------------
+// IMAGE HTML HELPERS
+// -----------------------------
+
+function renderQuestionImage(imageUrl) {
+  const src = safeImageSrc(imageUrl);
+
+  if (!src) return "";
+
+  return `
+    <div class="quiz-question-image">
+      <img
+        src="${src}"
+        alt="Question image"
+        loading="eager"
+        style="
+          display:block;
+          max-width:100%;
+          max-height:320px;
+          width:auto;
+          height:auto;
+          object-fit:contain;
+          margin:16px auto;
+          border-radius:12px;
+        "
+      >
+    </div>
+  `;
+}
+
+function renderOptionImage(imageUrl) {
+  const src = safeImageSrc(imageUrl);
+
+  if (!src) return "";
+
+  return `
+    <img
+      src="${src}"
+      alt="Option image"
+      loading="eager"
+      style="
+        display:block;
+        max-width:100%;
+        max-height:180px;
+        width:auto;
+        height:auto;
+        object-fit:contain;
+        margin:12px auto 4px;
+        border-radius:8px;
+      "
+    >
+  `;
+}
+
+
 // -----------------------------
 // RENDER ONE QUESTION
 // -----------------------------
@@ -347,6 +430,14 @@ function renderCurrentQuestion() {
   const total = currentQuestions.length;
   const selectedAnswer = participantAnswers[question.id];
 
+  const options = Array.isArray(question.options)
+    ? question.options
+    : [];
+
+  const optionImages = Array.isArray(question.option_image_urls)
+    ? question.option_image_urls
+    : [];
+
   quizContent.innerHTML = `
     <div class="event-card">
 
@@ -361,8 +452,7 @@ function renderCurrentQuestion() {
           Question ${currentQuestionIndex + 1} of ${total}
         </p>
 
-        <h2 id="question-timer"
-            style="color:#22c55e;">
+        <h2 id="question-timer" style="color:#22c55e;">
           Loading...
         </h2>
 
@@ -370,34 +460,54 @@ function renderCurrentQuestion() {
 
       <h3>
         Q${currentQuestionIndex + 1}.
-        ${escapeHTML(question.question_text)}
+        ${escapeHTML(question.question_text || "")}
       </h3>
+
+      ${renderQuestionImage(question.question_image_url)}
 
       <p>
         ${escapeHTML(question.points)} points
       </p>
 
-      ${(question.options || []).map((option, index) => `
-        <label style="
-          display:block;
-          margin:12px 0;
-          padding:12px;
-          border:1px solid #475569;
-          border-radius:8px;
-          color:#cbd5e1;
-        ">
+      <div class="quiz-options">
 
-          <input
-            type="radio"
-            name="current-answer"
-            value="${index}"
-            ${selectedAnswer === index ? "checked" : ""}
-          >
+        ${options.map((option, index) => `
+          <label style="
+            display:block;
+            margin:12px 0;
+            padding:14px;
+            border:1px solid #475569;
+            border-radius:10px;
+            color:#cbd5e1;
+            cursor:pointer;
+          ">
 
-          ${escapeHTML(option)}
+            <div style="
+              display:flex;
+              align-items:flex-start;
+              gap:10px;
+            ">
 
-        </label>
-      `).join("")}
+              <input
+                type="radio"
+                name="current-answer"
+                value="${index}"
+                ${selectedAnswer === index ? "checked" : ""}
+                style="margin-top:5px;"
+              >
+
+              <span>
+                ${escapeHTML(option || "")}
+              </span>
+
+            </div>
+
+            ${renderOptionImage(optionImages[index])}
+
+          </label>
+        `).join("")}
+
+      </div>
 
       <button
         class="primary-btn"
@@ -418,8 +528,7 @@ function renderCurrentQuestion() {
     'input[name="current-answer"]'
   ).forEach(input => {
     input.addEventListener("change", () => {
-      participantAnswers[question.id] =
-        Number(input.value);
+      participantAnswers[question.id] = Number(input.value);
     });
   });
 
@@ -428,6 +537,7 @@ function renderCurrentQuestion() {
 
   startQuestionTimer();
 }
+
 
 // -----------------------------
 // NEXT QUESTION
@@ -448,13 +558,16 @@ async function moveToNextQuestion() {
   if (currentQuestionIndex < currentQuestions.length - 1) {
     currentQuestionIndex++;
     questionChanging = false;
+
     renderCurrentQuestion();
     return;
   }
 
   questionChanging = false;
+
   await finishQuiz();
 }
+
 
 // -----------------------------
 // COLLECT ALL ANSWERS
@@ -463,10 +576,10 @@ async function moveToNextQuestion() {
 function collectAnswers() {
   return currentQuestions.map(question => ({
     question_id: question.id,
-    answer_index:
-      participantAnswers[question.id] ?? -1
+    answer_index: participantAnswers[question.id] ?? -1
   }));
 }
+
 
 // -----------------------------
 // FINISH QUIZ
@@ -488,6 +601,7 @@ async function finishQuiz() {
   await sendQuizSubmission(collectAnswers(), false);
 }
 
+
 // -----------------------------
 // MANUAL SUBMISSION
 // -----------------------------
@@ -496,6 +610,7 @@ async function submitQuiz(event) {
   event.preventDefault();
   await finishQuiz();
 }
+
 
 // -----------------------------
 // FULLSCREEN EXIT DETECTION
@@ -510,9 +625,11 @@ document.addEventListener("fullscreenchange", () => {
   ) {
     fullscreenExitHandled = true;
     pendingExitSubmission = true;
+
     forceSubmitQuiz();
   }
 });
+
 
 // -----------------------------
 // AUTOMATIC FULLSCREEN SUBMISSION
@@ -545,6 +662,7 @@ async function forceSubmitQuiz() {
   await sendQuizSubmission(collectAnswers(), true);
 }
 
+
 // -----------------------------
 // SEND ANSWERS TO SUPABASE
 // -----------------------------
@@ -569,6 +687,7 @@ async function sendQuizSubmission(answers, automatic) {
       <div class="event-card">
         <h3>Submission failed</h3>
         <p>${escapeHTML(error.message)}</p>
+
         <button class="primary-btn" id="retry-submit-btn">
           Retry Submission
         </button>
@@ -588,6 +707,7 @@ async function sendQuizSubmission(answers, automatic) {
 
   showSubmissionResult(data);
 }
+
 
 // -----------------------------
 // SHOW RESULT
@@ -626,6 +746,7 @@ function showSubmissionResult(data) {
   exitFullscreen();
 }
 
+
 // -----------------------------
 // EXIT FULLSCREEN
 // -----------------------------
@@ -639,6 +760,7 @@ async function exitFullscreen() {
     }
   }
 }
+
 
 // -----------------------------
 // INITIALIZE
