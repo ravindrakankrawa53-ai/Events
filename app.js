@@ -3,6 +3,9 @@ const eventList = document.getElementById("event-list");
 const quizArea = document.getElementById("quiz-area");
 const quizContent = document.getElementById("quiz-content");
 
+const tournamentList = document.getElementById("tournament-list");
+const tournamentResultsList = document.getElementById("tournament-results-list");
+
 let currentParticipant = null;
 let currentQuestions = [];
 
@@ -20,9 +23,9 @@ let pendingExitSubmission = false;
 let questionChanging = false;
 
 
-// -----------------------------
+// =========================================
 // HTML AND IMAGE SAFETY
-// -----------------------------
+// =========================================
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -59,9 +62,9 @@ function formatDate(value) {
 }
 
 
-// -----------------------------
+// =========================================
 // LOAD EVENTS
-// -----------------------------
+// =========================================
 
 async function loadEvents() {
   if (!eventList) return;
@@ -155,9 +158,9 @@ async function loadEvents() {
 }
 
 
-// -----------------------------
+// =========================================
 // JOIN EVENT + FULLSCREEN
-// -----------------------------
+// =========================================
 
 async function joinEvent(event) {
   event.preventDefault();
@@ -226,9 +229,9 @@ async function joinEvent(event) {
 }
 
 
-// -----------------------------
+// =========================================
 // LOAD QUESTIONS
-// -----------------------------
+// =========================================
 
 async function showQuiz() {
   if (!currentParticipant) return;
@@ -286,9 +289,9 @@ async function showQuiz() {
 }
 
 
-// -----------------------------
+// =========================================
 // QUESTION TIMER
-// -----------------------------
+// =========================================
 
 function getQuestionTime(question) {
   const seconds = Number(question.timer_seconds);
@@ -358,9 +361,9 @@ function updateTimerDisplay() {
 }
 
 
-// -----------------------------
+// =========================================
 // IMAGE HTML HELPERS
-// -----------------------------
+// =========================================
 
 function renderQuestionImage(imageUrl) {
   const src = safeImageSrc(imageUrl);
@@ -413,9 +416,9 @@ function renderOptionImage(imageUrl) {
 }
 
 
-// -----------------------------
+// =========================================
 // RENDER ONE QUESTION
-// -----------------------------
+// =========================================
 
 function renderCurrentQuestion() {
   if (!quizActive || quizSubmitting) return;
@@ -539,9 +542,9 @@ function renderCurrentQuestion() {
 }
 
 
-// -----------------------------
+// =========================================
 // NEXT QUESTION
-// -----------------------------
+// =========================================
 
 async function moveToNextQuestion() {
   if (!quizActive || quizSubmitting || questionChanging) return;
@@ -569,9 +572,9 @@ async function moveToNextQuestion() {
 }
 
 
-// -----------------------------
+// =========================================
 // COLLECT ALL ANSWERS
-// -----------------------------
+// =========================================
 
 function collectAnswers() {
   return currentQuestions.map(question => ({
@@ -581,9 +584,9 @@ function collectAnswers() {
 }
 
 
-// -----------------------------
+// =========================================
 // FINISH QUIZ
-// -----------------------------
+// =========================================
 
 async function finishQuiz() {
   if (!quizActive || quizSubmitting) return;
@@ -602,9 +605,9 @@ async function finishQuiz() {
 }
 
 
-// -----------------------------
+// =========================================
 // MANUAL SUBMISSION
-// -----------------------------
+// =========================================
 
 async function submitQuiz(event) {
   event.preventDefault();
@@ -612,9 +615,9 @@ async function submitQuiz(event) {
 }
 
 
-// -----------------------------
+// =========================================
 // FULLSCREEN EXIT DETECTION
-// -----------------------------
+// =========================================
 
 document.addEventListener("fullscreenchange", () => {
   if (
@@ -631,9 +634,9 @@ document.addEventListener("fullscreenchange", () => {
 });
 
 
-// -----------------------------
+// =========================================
 // AUTOMATIC FULLSCREEN SUBMISSION
-// -----------------------------
+// =========================================
 
 async function forceSubmitQuiz() {
   if (!currentParticipant || !quizActive || quizSubmitting) return;
@@ -663,9 +666,9 @@ async function forceSubmitQuiz() {
 }
 
 
-// -----------------------------
+// =========================================
 // SEND ANSWERS TO SUPABASE
-// -----------------------------
+// =========================================
 
 async function sendQuizSubmission(answers, automatic) {
   if (!currentParticipant) return;
@@ -709,9 +712,9 @@ async function sendQuizSubmission(answers, automatic) {
 }
 
 
-// -----------------------------
+// =========================================
 // SHOW RESULT
-// -----------------------------
+// =========================================
 
 function showSubmissionResult(data) {
   stopQuestionTimer();
@@ -747,9 +750,9 @@ function showSubmissionResult(data) {
 }
 
 
-// -----------------------------
+// =========================================
 // EXIT FULLSCREEN
-// -----------------------------
+// =========================================
 
 async function exitFullscreen() {
   if (document.fullscreenElement) {
@@ -762,12 +765,459 @@ async function exitFullscreen() {
 }
 
 
-// -----------------------------
-// INITIALIZE
-// -----------------------------
+// =========================================
+// PUBLIC TOURNAMENTS
+// =========================================
+
+async function loadPublicTournaments() {
+  if (!tournamentList) return;
+
+  tournamentList.innerHTML =
+    '<div class="loading-card">Loading tournaments...</div>';
+
+  const { data, error } = await db
+    .from("tournaments")
+    .select("*")
+    .eq("is_published", true)
+    .order("start_at", { ascending: true });
+
+  if (error) {
+    tournamentList.innerHTML = `
+      <div class="loading-card">
+        Unable to load tournaments: ${escapeHTML(error.message)}
+      </div>
+    `;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    tournamentList.innerHTML =
+      '<div class="loading-card">No tournaments announced yet. Check back later!</div>';
+
+    return;
+  }
+
+  renderPublicTournaments(data);
+}
+
+
+// =========================================
+// TOURNAMENT PRIZE DISPLAY
+// =========================================
+
+function renderTournamentPrizes(tournament) {
+  const prizes = [
+    {
+      label: "First Prize",
+      value: tournament.first_prize
+    },
+    {
+      label: "Second Prize",
+      value: tournament.second_prize
+    },
+    {
+      label: "Third Prize",
+      value: tournament.third_prize
+    }
+  ];
+
+  const availablePrizes = prizes.filter(
+    prize => prize.value && String(prize.value).trim()
+  );
+
+  if (!availablePrizes.length) {
+    return `
+      <div class="tournament-prizes">
+        <p>Prize details will be announced soon.</p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="tournament-prizes">
+      <h4>Prizes</h4>
+
+      ${availablePrizes.map(prize => `
+        <p>
+          <strong>${escapeHTML(prize.label)}:</strong>
+          ${escapeHTML(prize.value)}
+        </p>
+      `).join("")}
+
+    </div>
+  `;
+}
+
+
+// =========================================
+// RENDER PUBLIC TOURNAMENTS
+// =========================================
+
+function renderPublicTournaments(tournaments) {
+  if (!tournamentList) return;
+
+  tournamentList.innerHTML = tournaments.map(tournament => {
+
+    const canRegister =
+      tournament.registration_open === true &&
+      ["upcoming", "live"].includes(tournament.status);
+
+    let registrationHTML = "";
+
+    if (canRegister) {
+      registrationHTML = `
+        <div class="tournament-registration">
+
+          <h4>Register for Tournament</h4>
+
+          <form
+            class="tournament-register-form"
+            data-tournament-id="${escapeHTML(tournament.id)}"
+          >
+
+            <input
+              type="text"
+              name="playerName"
+              minlength="2"
+              maxlength="60"
+              placeholder="Your name"
+              required
+            >
+
+            <input
+              type="text"
+              name="gamePlayerId"
+              minlength="1"
+              maxlength="100"
+              placeholder="Game username / player ID"
+              required
+            >
+
+            <button type="submit" class="primary-btn">
+              Register Now
+            </button>
+
+          </form>
+
+          <p
+            class="tournament-register-message"
+            role="status"
+          ></p>
+
+        </div>
+      `;
+    } else {
+      registrationHTML = `
+        <p class="tournament-registration-closed">
+          ${
+            tournament.status === "completed"
+              ? "This tournament has been completed."
+              : "Registration is currently closed."
+          }
+        </p>
+      `;
+    }
+
+    return `
+      <article class="tournament-card event-card">
+
+        <span class="tournament-status">
+          ${escapeHTML((tournament.status || "upcoming").toUpperCase())}
+        </span>
+
+        <span class="game-name">
+          ${escapeHTML(tournament.game_name)}
+        </span>
+
+        <h3>${escapeHTML(tournament.title)}</h3>
+
+        <p>${escapeHTML(tournament.description || "")}</p>
+
+        ${
+          tournament.rules
+          ? `
+            <details class="tournament-rules">
+              <summary>View Tournament Rules</summary>
+              <p>${escapeHTML(tournament.rules)}</p>
+            </details>
+          `
+          : ""
+        }
+
+        <div class="tournament-dates">
+          <p>
+            <strong>Starts:</strong>
+            ${escapeHTML(formatDate(tournament.start_at))}
+          </p>
+
+          <p>
+            <strong>Ends:</strong>
+            ${escapeHTML(formatDate(tournament.end_at))}
+          </p>
+        </div>
+
+        ${renderTournamentPrizes(tournament)}
+
+        ${registrationHTML}
+
+      </article>
+    `;
+  }).join("");
+}
+
+
+// =========================================
+// TOURNAMENT REGISTRATION
+// =========================================
+
+if (tournamentList) {
+  tournamentList.addEventListener("submit", async event => {
+    const form = event.target.closest(".tournament-register-form");
+
+    if (!form) return;
+
+    event.preventDefault();
+
+    const tournamentId = form.dataset.tournamentId;
+
+    const playerName =
+      form.elements.playerName.value.trim();
+
+    const gamePlayerId =
+      form.elements.gamePlayerId.value.trim();
+
+    const button = form.querySelector('button[type="submit"]');
+
+    const message = form.parentElement.querySelector(
+      ".tournament-register-message"
+    );
+
+    if (!playerName || playerName.length < 2) {
+      message.textContent = "Please enter a valid player name.";
+      return;
+    }
+
+    if (!gamePlayerId) {
+      message.textContent = "Please enter your game username or ID.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Registering...";
+
+    message.textContent = "Submitting your registration...";
+
+    try {
+      const { error } = await db
+        .from("tournament_registrations")
+        .insert({
+          tournament_id: tournamentId,
+          player_name: playerName,
+          game_player_id: gamePlayerId
+        });
+
+      if (error) {
+        if (error.code === "23505") {
+          throw new Error(
+            "This Game ID is already registered for this tournament."
+          );
+        }
+
+        throw error;
+      }
+
+      form.reset();
+
+      message.textContent =
+        "Registration successful! Your details have been submitted.";
+
+      message.style.color = "#22c55e";
+
+    } catch (error) {
+      message.textContent =
+        error.message || "Registration failed. Please try again.";
+
+      message.style.color = "#ef4444";
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "Register Now";
+    }
+  });
+}
+
+
+// =========================================
+// PUBLIC TOURNAMENT RESULTS
+// =========================================
+
+async function loadPublicTournamentResults() {
+  if (!tournamentResultsList) return;
+
+  tournamentResultsList.innerHTML =
+    '<div class="loading-card">Loading tournament results...</div>';
+
+  const [
+    tournamentsResult,
+    resultsResult
+  ] = await Promise.all([
+
+    db
+      .from("tournaments")
+      .select("id,title,game_name,first_prize,second_prize,third_prize")
+      .eq("is_published", true),
+
+    db
+      .from("tournament_results")
+      .select("id,tournament_id,player_name,game_player_id,points,rank,remarks")
+      .eq("is_published", true)
+      .order("points", { ascending: false })
+
+  ]);
+
+  if (tournamentsResult.error) {
+    tournamentResultsList.innerHTML = `
+      <div class="loading-card">
+        Unable to load tournaments: ${escapeHTML(tournamentsResult.error.message)}
+      </div>
+    `;
+    return;
+  }
+
+  if (resultsResult.error) {
+    tournamentResultsList.innerHTML = `
+      <div class="loading-card">
+        Unable to load results: ${escapeHTML(resultsResult.error.message)}
+      </div>
+    `;
+    return;
+  }
+
+  const tournaments = tournamentsResult.data || [];
+  const results = resultsResult.data || [];
+
+  const tournamentMap = new Map(
+    tournaments.map(item => [item.id, item])
+  );
+
+  const visibleResults = results.filter(
+    result => tournamentMap.has(result.tournament_id)
+  );
+
+  if (!visibleResults.length) {
+    tournamentResultsList.innerHTML = `
+      <div class="loading-card">
+        Tournament results have not been published yet.
+      </div>
+    `;
+    return;
+  }
+
+  const groupedResults = new Map();
+
+  visibleResults.forEach(result => {
+    if (!groupedResults.has(result.tournament_id)) {
+      groupedResults.set(result.tournament_id, []);
+    }
+
+    groupedResults.get(result.tournament_id).push(result);
+  });
+
+  const sortedTournamentIds = [...groupedResults.keys()];
+
+  tournamentResultsList.innerHTML = sortedTournamentIds.map(id => {
+    const tournament = tournamentMap.get(id);
+    const players = groupedResults.get(id);
+
+    players.sort((a, b) => {
+      if (a.rank !== null && b.rank !== null) {
+        return a.rank - b.rank;
+      }
+
+      if (a.rank !== null) return -1;
+      if (b.rank !== null) return 1;
+
+      return Number(b.points) - Number(a.points);
+    });
+
+    return `
+      <article class="result-card event-card">
+
+        <span class="tournament-status">OFFICIAL RESULTS</span>
+
+        <span class="game-name">
+          ${escapeHTML(tournament.game_name)}
+        </span>
+
+        <h3>${escapeHTML(tournament.title)}</h3>
+
+        <div class="tournament-prizes">
+          <p>
+            <strong>First Prize:</strong>
+            ${escapeHTML(tournament.first_prize || "Not announced")}
+          </p>
+
+          <p>
+            <strong>Second Prize:</strong>
+            ${escapeHTML(tournament.second_prize || "Not announced")}
+          </p>
+
+          <p>
+            <strong>Third Prize:</strong>
+            ${escapeHTML(tournament.third_prize || "Not announced")}
+          </p>
+        </div>
+
+        <div class="public-leaderboard">
+
+          <h4>Leaderboard</h4>
+
+          ${players.map((player, index) => `
+            <div class="leaderboard-row">
+
+              <span class="leaderboard-rank">
+                ${player.rank ? `#${escapeHTML(player.rank)}` : `#${index + 1}`}
+              </span>
+
+              <div class="leaderboard-player">
+                <strong>${escapeHTML(player.player_name)}</strong>
+
+                <small>
+                  ${escapeHTML(player.game_player_id)}
+                </small>
+              </div>
+
+              <strong class="leaderboard-points">
+                ${escapeHTML(player.points)} pts
+              </strong>
+
+            </div>
+          `).join("")}
+
+        </div>
+
+      </article>
+    `;
+  }).join("");
+}
+
+
+// =========================================
+// INITIALIZE PUBLIC WEBSITE
+// =========================================
 
 window.loadEvents = loadEvents;
+window.loadPublicTournaments = loadPublicTournaments;
+window.loadPublicTournamentResults = loadPublicTournamentResults;
 
 if (eventList) {
   loadEvents();
+}
+
+if (tournamentList) {
+  loadPublicTournaments();
+}
+
+if (tournamentResultsList) {
+  loadPublicTournamentResults();
 }
