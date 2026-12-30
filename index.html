@@ -5,7 +5,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>EventX - Competitions & Events</title>
+  <meta name="theme-color" content="#101522">
+  <meta name="description" content="EventX - Participate in competitions, quizzes and multiplayer game tournaments.">
+
+  <title>EventX - Competitions & Tournaments</title>
 
   <link rel="stylesheet" href="style.css">
 
@@ -19,10 +22,7 @@
 
 <body>
 
-  <!-- =========================
-       HEADER / NAVIGATION
-  ========================== -->
-
+  <!-- HEADER / NAVIGATION -->
   <header class="main-header">
     <div class="container nav-container">
 
@@ -33,7 +33,7 @@
       <nav class="main-nav">
         <a href="#home">Home</a>
         <a href="#events">Events</a>
-        <a href="#lucky-wheel">Lucky Wheel</a>
+        <a href="#tournaments">Tournaments</a>
         <a href="admin.html">Admin</a>
       </nav>
 
@@ -43,10 +43,7 @@
 
   <main>
 
-    <!-- =========================
-         HOME SECTION
-    ========================== -->
-
+    <!-- HOME SECTION -->
     <section id="home" class="hero-section">
 
       <div class="container hero-content">
@@ -59,12 +56,12 @@
         </h1>
 
         <p>
-          Join exciting competitions, participate in quizzes
-          and become a champion.
+          Discover exciting competitions, challenge other players
+          and take your place on the leaderboard.
         </p>
 
-        <a href="#events" class="primary-btn">
-          Explore Events
+        <a href="#tournaments" class="primary-btn">
+          Explore Tournaments
         </a>
 
       </div>
@@ -72,17 +69,16 @@
     </section>
 
 
-    <!-- =========================
-         EVENTS SECTION
-    ========================== -->
-
+    <!-- EVENTS SECTION -->
     <section id="events" class="section">
 
       <div class="container">
 
         <div class="section-heading">
           <p class="section-tag">PARTICIPATE</p>
+
           <h2>Available Events</h2>
+
           <p>
             Explore available competitions and join your event.
           </p>
@@ -101,20 +97,104 @@
     </section>
 
 
-    <!-- =========================
-         QUIZ SECTION
-    ========================== -->
+    <!-- TOURNAMENT SECTION -->
+    <section id="tournaments" class="section">
 
+      <div class="container">
+
+        <div class="section-heading">
+
+          <p class="section-tag">COMPETE WITH OTHERS</p>
+
+          <h2>Game Tournaments</h2>
+
+          <p>
+            Join multiplayer tournaments, compete with players
+            and climb the leaderboard.
+          </p>
+
+        </div>
+
+        <!-- Tournament Status Navigation -->
+        <div class="tournament-categories">
+
+          <span class="tournament-category active">
+            All Tournaments
+          </span>
+
+          <span class="tournament-category">
+            Upcoming
+          </span>
+
+          <span class="tournament-category">
+            Live
+          </span>
+
+          <span class="tournament-category">
+            Completed
+          </span>
+
+        </div>
+
+
+        <!-- Tournament Cards Loaded Here -->
+        <div id="tournament-list" class="event-grid">
+
+          <div class="loading-card">
+            Tournament information will appear here.
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- TOURNAMENT RESULTS SECTION -->
+    <section id="tournament-results" class="section">
+
+      <div class="container">
+
+        <div class="section-heading">
+
+          <p class="section-tag">TOP PERFORMERS</p>
+
+          <h2>Tournament Results</h2>
+
+          <p>
+            Check tournament points, player rankings and winners.
+          </p>
+
+        </div>
+
+        <!-- Results Loaded Here -->
+        <div id="tournament-results-list" class="event-grid">
+
+          <div class="loading-card">
+            Tournament results will appear here after publication.
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- QUIZ SECTION -->
     <section id="quiz-area" class="section hidden">
 
       <div class="container">
 
         <div class="section-heading">
+
           <p class="section-tag">YOUR CHALLENGE</p>
 
           <h2 id="quiz-title">
             Event Quiz
           </h2>
+
         </div>
 
         <div id="quiz-content" class="quiz-content">
@@ -129,103 +209,10 @@
 
     </section>
 
-
-    <!-- =========================
-         LUCKY WHEEL SECTION
-    ========================== -->
-
-    <section id="lucky-wheel" class="section lucky-wheel-section">
-
-      <div class="container">
-
-        <div class="section-heading">
-
-          <p class="section-tag">RANDOM SELECTION</p>
-
-          <h2>Lucky Wheel</h2>
-
-          <p>
-            Spin the wheel and see which name gets selected!
-          </p>
-
-        </div>
-
-
-        <div class="lucky-wheel-card">
-
-          <div class="wheel-container">
-
-            <!-- Pointer -->
-            <div class="wheel-pointer"></div>
-
-            <!-- Wheel Canvas -->
-            <canvas
-              id="lucky-wheel-canvas"
-              width="500"
-              height="500"
-            >
-              Your browser does not support canvas.
-            </canvas>
-
-          </div>
-
-
-          <!-- Spin Button -->
-          <button
-            type="button"
-            id="spin-wheel-btn"
-            class="primary-btn"
-          >
-            SPIN THE WHEEL
-          </button>
-
-
-          <!-- Wheel Message -->
-          <p
-            id="wheel-message"
-            class="wheel-message"
-            aria-live="polite"
-          >
-            Loading wheel names...
-          </p>
-
-
-          <!-- Random Result -->
-          <div
-            id="wheel-result"
-            class="wheel-result"
-            aria-live="polite"
-          ></div>
-
-
-          <!-- Official Result -->
-          <div class="official-result-card">
-
-            <h3>Official EventX Result</h3>
-
-            <p>
-              Officially selected name:
-            </p>
-
-            <h2 id="official-wheel-result">
-              No official result yet
-            </h2>
-
-          </div>
-
-        </div>
-
-      </div>
-
-    </section>
-
   </main>
 
 
-  <!-- =========================
-       FOOTER
-  ========================== -->
-
+  <!-- FOOTER -->
   <footer class="main-footer">
 
     <div class="container">
@@ -233,7 +220,7 @@
       <h2>Event<span>X</span></h2>
 
       <p>
-        A platform for competitions, quizzes and events.
+        A platform for competitions, quizzes and multiplayer tournaments.
       </p>
 
       <p class="copyright">
