@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>EventX Admin Dashboard</title>
-  <meta name="description" content="Manage EventX events, questions and results.">
+  <meta name="description" content="Manage EventX events, tournaments, questions and results.">
 
   <link rel="stylesheet" href="style.css">
 
@@ -17,293 +17,580 @@
 
 <body>
 
-  <header class="topbar">
-    <a href="index.html" class="logo">Event<span>X</span></a>
-    <nav>
-      <a href="index.html">View Website</a>
-      <a href="#dashboard">Dashboard</a>
-    </nav>
-  </header>
+<header class="topbar">
+  <a href="index.html" class="logo">Event<span>X</span></a>
+  <nav>
+    <a href="index.html">View Website</a>
+    <a href="#dashboard">Dashboard</a>
+  </nav>
+</header>
 
-  <main class="container">
+<main class="container">
 
-    <section id="login-section" class="quiz-section">
-      <div class="eyebrow">EVENTX MANAGEMENT</div>
-      <h2>Admin Login</h2>
-      <p>Login to manage your events and participants.</p>
+  <!-- ADMIN LOGIN -->
 
-      <form id="admin-login" class="event-card">
-        <label for="admin-email">Email Address</label>
-        <input id="admin-email" type="email"
-               placeholder="Enter admin email" required>
+  <section id="login-section" class="quiz-section">
+    <div class="eyebrow">EVENTX MANAGEMENT</div>
+    <h2>Admin Login</h2>
+    <p>Login to manage your EventX platform.</p>
 
-        <label for="admin-password">Password</label>
-        <input id="admin-password" type="password"
-               placeholder="Enter password" required>
+    <form id="admin-login" class="event-card">
+      <label for="admin-email">Email Address</label>
+      <input id="admin-email" type="email"
+             placeholder="Enter admin email" required>
 
-        <button type="submit" class="primary-btn">
-          Login to Dashboard
-        </button>
+      <label for="admin-password">Password</label>
+      <input id="admin-password" type="password"
+             placeholder="Enter password" required>
+
+      <button type="submit" class="primary-btn">
+        Login to Dashboard
+      </button>
+    </form>
+
+    <p id="login-message" role="status"></p>
+  </section>
+
+
+  <!-- ADMIN DASHBOARD -->
+
+  <section id="dashboard" class="quiz-section hidden">
+
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">CONTROL CENTER</div>
+        <h2>Admin Dashboard</h2>
+        <p>Manage your EventX platform.</p>
+        <p id="admin-user-email"></p>
+      </div>
+
+      <button id="logout-btn" class="secondary-btn">Logout</button>
+    </div>
+
+
+    <!-- DASHBOARD NAVIGATION -->
+
+    <div class="filter-tabs">
+      <a class="filter-label" href="#create-event">CREATE EVENT</a>
+      <a class="filter-label" href="#manage-events">MANAGE EVENTS</a>
+      <a class="filter-label" href="#add-questions">ADD QUESTIONS</a>
+      <a class="filter-label" href="#results">RESULTS</a>
+      <a class="filter-label" href="#tournament-management">TOURNAMENTS</a>
+      <a class="filter-label" href="#lucky-wheel-admin">LUCKY WHEEL</a>
+    </div>
+
+
+    <!-- CREATE EVENT -->
+
+    <section id="create-event" class="events-section">
+      <div class="eyebrow">NEW EVENT</div>
+      <h2>Create Event</h2>
+
+      <form id="create-event-form" class="event-card">
+
+        <label for="event-title">Event Name</label>
+        <input id="event-title" type="text" maxlength="120"
+               placeholder="Example: Weekly Quiz Challenge" required>
+
+        <label for="event-description">Description</label>
+        <textarea id="event-description" rows="3"
+                  placeholder="Write event details..."></textarea>
+
+        <label for="event-prize">Prize Details</label>
+        <input id="event-prize" type="text" maxlength="200"
+               placeholder="Example: Winner gets a gift hamper">
+
+        <label for="event-code">Event Code</label>
+        <input id="event-code" type="text" maxlength="40"
+               placeholder="Example: EVENT2027" required>
+
+        <label for="event-start">Start Date & Time</label>
+        <input id="event-start" type="datetime-local" required>
+
+        <label for="event-end">End Date & Time</label>
+        <input id="event-end" type="datetime-local" required>
+
+        <button type="submit" class="primary-btn">Create Event</button>
       </form>
 
-      <p id="login-message" role="status"></p>
+      <p id="create-event-message" role="status"></p>
     </section>
 
 
-    <section id="dashboard" class="quiz-section hidden">
+    <!-- MANAGE EVENTS -->
 
-      <div class="section-heading">
-        <div>
-          <div class="eyebrow">CONTROL CENTER</div>
-          <h2>Admin Dashboard</h2>
-          <p>Manage your EventX platform.</p>
-          <p id="admin-user-email"></p>
-        </div>
+    <section id="manage-events" class="events-section">
+      <div class="eyebrow">EVENT CONTROL</div>
+      <h2>Manage Events</h2>
 
-        <button id="logout-btn" class="secondary-btn">Logout</button>
+      <p>Open, close and manage your events.</p>
+
+      <div id="admin-event-list" class="event-grid">
+        <div class="loading-card">Loading events...</div>
       </div>
 
-
-      <div class="filter-tabs">
-        <a class="filter-label" href="#create-event">CREATE EVENT</a>
-        <a class="filter-label" href="#manage-events">MANAGE EVENTS</a>
-        <a class="filter-label" href="#add-questions">ADD QUESTIONS</a>
-        <a class="filter-label" href="#results">RESULTS</a>
-        <a class="filter-label" href="#lucky-wheel-admin">LUCKY WHEEL</a>
-      </div>
+      <p id="event-action-message" role="status"></p>
+    </section>
 
 
-      <!-- CREATE EVENT -->
+    <!-- ADD QUESTIONS -->
 
-      <section id="create-event" class="events-section">
-        <div class="eyebrow">NEW EVENT</div>
-        <h2>Create Event</h2>
+    <section id="add-questions" class="events-section">
+      <div class="eyebrow">QUIZ BUILDER</div>
+      <h2>Add Questions</h2>
 
-        <form id="create-event-form" class="event-card">
+      <form id="add-question-form" class="event-card">
 
-          <label for="event-title">Event Name</label>
-          <input id="event-title" type="text" maxlength="120"
-                 placeholder="Example: Weekly Quiz Challenge" required>
-
-          <label for="event-description">Description</label>
-          <textarea id="event-description" rows="3"
-                    placeholder="Write event details..."></textarea>
-
-          <label for="event-prize">Prize Details</label>
-          <input id="event-prize" type="text" maxlength="200"
-                 placeholder="Example: Winner gets a gift hamper">
-
-          <label for="event-code">Event Code</label>
-          <input id="event-code" type="text" maxlength="40"
-                 placeholder="Example: EVENT2027" required>
-
-          <label for="event-start">Start Date & Time</label>
-          <input id="event-start" type="datetime-local" required>
-
-          <label for="event-end">End Date & Time</label>
-          <input id="event-end" type="datetime-local" required>
-
-          <button type="submit" class="primary-btn">Create Event</button>
-        </form>
-
-        <p id="create-event-message" role="status"></p>
-      </section>
-
-
-      <!-- MANAGE EVENTS -->
-
-      <section id="manage-events" class="events-section">
-        <div class="eyebrow">EVENT CONTROL</div>
-        <h2>Manage Events</h2>
-
-        <p>Open, close and manage your events.</p>
-
-        <div id="admin-event-list" class="event-grid">
-          <div class="loading-card">Loading events...</div>
-        </div>
-
-        <p id="event-action-message" role="status"></p>
-      </section>
-
-
-      <!-- ADD QUESTIONS -->
-
-      <section id="add-questions" class="events-section">
-        <div class="eyebrow">QUIZ BUILDER</div>
-        <h2>Add Questions</h2>
-
-        <form id="add-question-form" class="event-card">
-
-          <label for="question-event">Select Event</label>
-          <select id="question-event" required>
-            <option value="">Select an event</option>
-          </select>
-
-          <label for="question-text">Question Text</label>
-          <textarea id="question-text" rows="3"
-                    placeholder="Enter question text (optional if image is added)"></textarea>
-
-          <label for="question-image">Question Image</label>
-          <input id="question-image" type="file"
-                 accept="image/jpeg,image/png,image/webp">
-
-          <div id="question-image-preview" class="image-preview"></div>
-
-
-          <h3>Answer Options</h3>
-          <p>Each option can contain text, an image, or both.</p>
-
-          <label for="option-0">Option A Text</label>
-          <input id="option-0" type="text" placeholder="Option A">
-
-          <label for="option-image-0">Option A Image</label>
-          <input id="option-image-0" type="file"
-                 accept="image/jpeg,image/png,image/webp">
-          <div id="option-image-preview-0" class="image-preview"></div>
-
-
-          <label for="option-1">Option B Text</label>
-          <input id="option-1" type="text" placeholder="Option B">
-
-          <label for="option-image-1">Option B Image</label>
-          <input id="option-image-1" type="file"
-                 accept="image/jpeg,image/png,image/webp">
-          <div id="option-image-preview-1" class="image-preview"></div>
-
-
-          <label for="option-2">Option C Text</label>
-          <input id="option-2" type="text" placeholder="Option C">
-
-          <label for="option-image-2">Option C Image</label>
-          <input id="option-image-2" type="file"
-                 accept="image/jpeg,image/png,image/webp">
-          <div id="option-image-preview-2" class="image-preview"></div>
-
-
-          <label for="option-3">Option D Text</label>
-          <input id="option-3" type="text" placeholder="Option D">
-
-          <label for="option-image-3">Option D Image</label>
-          <input id="option-image-3" type="file"
-                 accept="image/jpeg,image/png,image/webp">
-          <div id="option-image-preview-3" class="image-preview"></div>
-
-
-          <label for="correct-answer">Correct Answer</label>
-          <select id="correct-answer" required>
-            <option value="0">Option A</option>
-            <option value="1">Option B</option>
-            <option value="2">Option C</option>
-            <option value="3">Option D</option>
-          </select>
-
-          <label for="question-points">Points</label>
-          <input id="question-points" type="number"
-                 min="1" max="100" value="1" required>
-
-          <label for="question-timer">Question Timer (Seconds)</label>
-          <input id="question-timer" type="number"
-                 min="5" max="600" value="30" required>
-
-          <p>Default timer is 30 seconds.</p>
-
-          <button type="submit" class="primary-btn">
-            Add Question
-          </button>
-        </form>
-
-        <p id="question-message" role="status"></p>
-      </section>
-
-
-      <!-- PARTICIPANT RESULTS -->
-
-      <section id="results" class="events-section">
-        <div class="eyebrow">PERFORMANCE ANALYTICS</div>
-        <h2>Participant Results</h2>
-
-        <label for="results-event">Select Event</label>
-        <select id="results-event">
+        <label for="question-event">Select Event</label>
+        <select id="question-event" required>
           <option value="">Select an event</option>
         </select>
 
-        <div id="results-summary" class="event-grid"></div>
+        <label for="question-text">Question Text</label>
+        <textarea id="question-text" rows="3"
+                  placeholder="Enter question text (optional if image is added)"></textarea>
 
-        <div id="participant-results" class="event-grid">
-          <div class="loading-card">
-            Select an event to view results.
-          </div>
+        <label for="question-image">Question Image</label>
+        <input id="question-image" type="file"
+               accept="image/jpeg,image/png,image/webp">
+
+        <div id="question-image-preview" class="image-preview"></div>
+
+        <h3>Answer Options</h3>
+        <p>Each option can contain text, an image, or both.</p>
+
+        <label for="option-0">Option A Text</label>
+        <input id="option-0" type="text" placeholder="Option A">
+
+        <label for="option-image-0">Option A Image</label>
+        <input id="option-image-0" type="file"
+               accept="image/jpeg,image/png,image/webp">
+        <div id="option-image-preview-0" class="image-preview"></div>
+
+        <label for="option-1">Option B Text</label>
+        <input id="option-1" type="text" placeholder="Option B">
+
+        <label for="option-image-1">Option B Image</label>
+        <input id="option-image-1" type="file"
+               accept="image/jpeg,image/png,image/webp">
+        <div id="option-image-preview-1" class="image-preview"></div>
+
+        <label for="option-2">Option C Text</label>
+        <input id="option-2" type="text" placeholder="Option C">
+
+        <label for="option-image-2">Option C Image</label>
+        <input id="option-image-2" type="file"
+               accept="image/jpeg,image/png,image/webp">
+        <div id="option-image-preview-2" class="image-preview"></div>
+
+        <label for="option-3">Option D Text</label>
+        <input id="option-3" type="text" placeholder="Option D">
+
+        <label for="option-image-3">Option D Image</label>
+        <input id="option-image-3" type="file"
+               accept="image/jpeg,image/png,image/webp">
+        <div id="option-image-preview-3" class="image-preview"></div>
+
+        <label for="correct-answer">Correct Answer</label>
+        <select id="correct-answer" required>
+          <option value="0">Option A</option>
+          <option value="1">Option B</option>
+          <option value="2">Option C</option>
+          <option value="3">Option D</option>
+        </select>
+
+        <label for="question-points">Points</label>
+        <input id="question-points" type="number"
+               min="1" max="100" value="1" required>
+
+        <label for="question-timer">Question Timer (Seconds)</label>
+        <input id="question-timer" type="number"
+               min="5" max="600" value="30" required>
+
+        <p>Default timer is 30 seconds.</p>
+
+        <button type="submit" class="primary-btn">
+          Add Question
+        </button>
+      </form>
+
+      <p id="question-message" role="status"></p>
+    </section>
+
+
+    <!-- EVENT RESULTS -->
+
+    <section id="results" class="events-section">
+      <div class="eyebrow">PERFORMANCE ANALYTICS</div>
+      <h2>Participant Results</h2>
+
+      <label for="results-event">Select Event</label>
+      <select id="results-event">
+        <option value="">Select an event</option>
+      </select>
+
+      <div id="results-summary" class="event-grid"></div>
+
+      <div id="participant-results" class="event-grid">
+        <div class="loading-card">
+          Select an event to view results.
         </div>
-      </section>
+      </div>
+    </section>
 
 
-      <!-- QUESTION ANALYTICS -->
+    <!-- QUESTION ANALYTICS -->
 
-      <section id="question-analytics" class="events-section">
-        <div class="eyebrow">QUESTION PERFORMANCE</div>
-        <h2>Question Analytics</h2>
+    <section id="question-analytics" class="events-section">
+      <div class="eyebrow">QUESTION PERFORMANCE</div>
+      <h2>Question Analytics</h2>
 
-        <p>See how many participants answered each question correctly or incorrectly.</p>
+      <p>See how many participants answered each question correctly or incorrectly.</p>
 
-        <div id="question-analytics-list" class="event-grid">
-          <div class="loading-card">
-            Select an event to view question analytics.
-          </div>
+      <div id="question-analytics-list" class="event-grid">
+        <div class="loading-card">
+          Select an event to view question analytics.
         </div>
-      </section>
+      </div>
+    </section>
 
 
-      <!-- LUCKY WHEEL ADMIN -->
+    <!-- =====================================
+         TOURNAMENT MANAGEMENT
+    ====================================== -->
 
-      <section id="lucky-wheel-admin" class="events-section">
-        <div class="eyebrow">LUCKY WHEEL CONTROL</div>
-        <h2>Lucky Wheel Management</h2>
+    <section id="tournament-management" class="events-section">
 
-        <p>Add or remove names that appear on the public Lucky Wheel.</p>
+      <div class="eyebrow">EVENTX COMPETITIONS</div>
+      <h2>Tournament Management</h2>
 
-        <form id="wheel-name-form" class="event-card">
-          <label for="wheel-name-input">Add Name</label>
-          <input id="wheel-name-input" type="text"
-                 maxlength="60" placeholder="Enter a name" required>
+      <p>Create tournaments, manage registrations and publish player results.</p>
+
+
+      <!-- CREATE TOURNAMENT -->
+
+      <div class="event-card">
+        <h3>Create New Tournament</h3>
+
+        <form id="create-tournament-form">
+
+          <label for="tournament-title">Tournament Name</label>
+          <input
+            id="tournament-title"
+            type="text"
+            maxlength="120"
+            placeholder="Example: EventX Chess Championship"
+            required
+          >
+
+          <label for="tournament-game">Game Name</label>
+          <select id="tournament-game" required>
+            <option value="">Select Game</option>
+            <option value="Chess">Chess</option>
+            <option value="Billiards">Billiards</option>
+            <option value="Ludo">Ludo</option>
+            <option value="Carrom">Carrom</option>
+            <option value="Free Fire">Free Fire</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <label for="tournament-description">Description</label>
+          <textarea
+            id="tournament-description"
+            rows="3"
+            placeholder="Tournament details..."
+          ></textarea>
+
+          <label for="tournament-rules">Rules</label>
+          <textarea
+            id="tournament-rules"
+            rows="4"
+            placeholder="Write tournament rules..."
+          ></textarea>
+
+          <label for="tournament-start">Start Date & Time</label>
+          <input id="tournament-start" type="datetime-local">
+
+          <label for="tournament-end">End Date & Time</label>
+          <input id="tournament-end" type="datetime-local">
+
+
+          <!-- PRIZE SECTION -->
+
+          <div class="tournament-prize-admin">
+            <div class="eyebrow">WINNER REWARDS</div>
+            <h3>Tournament Prizes</h3>
+            <p>Enter separate prizes for the top three positions.</p>
+
+            <label for="first-prize">First Prize</label>
+            <input
+              id="first-prize"
+              type="text"
+              maxlength="200"
+              placeholder="Example: Trophy and ₹5,000"
+            >
+
+            <label for="second-prize">Second Prize</label>
+            <input
+              id="second-prize"
+              type="text"
+              maxlength="200"
+              placeholder="Example: Medal and ₹3,000"
+            >
+
+            <label for="third-prize">Third Prize</label>
+            <input
+              id="third-prize"
+              type="text"
+              maxlength="200"
+              placeholder="Example: Certificate and ₹1,000"
+            >
+          </div>
+
+
+          <label for="tournament-status">Tournament Status</label>
+          <select id="tournament-status">
+            <option value="upcoming">Upcoming</option>
+            <option value="live">Live</option>
+            <option value="completed">Completed</option>
+          </select>
+
+          <label class="checkbox-row">
+            <input
+              id="tournament-registration-open"
+              type="checkbox"
+              checked
+            >
+            Registration Open
+          </label>
+
+          <label class="checkbox-row">
+            <input
+              id="tournament-published"
+              type="checkbox"
+              checked
+            >
+            Publish Tournament on Website
+          </label>
 
           <button type="submit" class="primary-btn">
-            Add Name to Wheel
+            Create Tournament
           </button>
+
         </form>
 
-        <p id="wheel-message" role="status"></p>
+        <p id="tournament-create-message" role="status"></p>
+      </div>
 
-        <h3>Wheel Names</h3>
-        <div id="wheel-name-list" class="event-grid">
-          <div class="loading-card">Loading names...</div>
+
+      <!-- MANAGE TOURNAMENTS -->
+
+      <div class="events-section">
+        <div class="eyebrow">TOURNAMENT CONTROL</div>
+        <h3>Manage Tournaments</h3>
+
+        <div id="admin-tournament-list" class="event-grid">
+          <div class="loading-card">Loading tournaments...</div>
         </div>
 
-        <div class="event-card">
-          <h3>Official Spin</h3>
-          <p>
-            The official result is saved in the database and shown
-            to all visitors.
-          </p>
+        <p id="tournament-action-message" role="status"></p>
+      </div>
 
-          <button id="official-spin-btn" class="primary-btn" type="button">
-            Spin Official Wheel
+
+      <!-- REGISTRATIONS -->
+
+      <div class="events-section">
+        <div class="eyebrow">PLAYER MANAGEMENT</div>
+        <h3>Tournament Registrations</h3>
+
+        <label for="registration-tournament">
+          Select Tournament
+        </label>
+
+        <select id="registration-tournament">
+          <option value="">Select tournament</option>
+        </select>
+
+        <div id="tournament-registration-list" class="event-grid">
+          <div class="loading-card">
+            Select a tournament to view registrations.
+          </div>
+        </div>
+
+        <p id="registration-message" role="status"></p>
+      </div>
+
+
+      <!-- ADD PLAYER RESULT -->
+
+      <div class="event-card">
+        <div class="eyebrow">SCORE MANAGEMENT</div>
+        <h3>Add / Update Player Result</h3>
+
+        <form id="tournament-result-form">
+
+          <label for="result-tournament">
+            Select Tournament
+          </label>
+
+          <select id="result-tournament" required>
+            <option value="">Select tournament</option>
+          </select>
+
+          <label for="result-player-name">Player Name</label>
+          <input
+            id="result-player-name"
+            type="text"
+            maxlength="60"
+            placeholder="Enter registered player name"
+            required
+          >
+
+          <label for="result-game-player-id">Game Username / ID</label>
+          <input
+            id="result-game-player-id"
+            type="text"
+            maxlength="100"
+            placeholder="Enter player's registered Game ID"
+            required
+          >
+
+          <label for="result-points">Points</label>
+          <input
+            id="result-points"
+            type="number"
+            min="0"
+            max="1000000"
+            step="0.01"
+            value="0"
+            required
+          >
+
+          <label for="result-rank">Rank</label>
+          <input
+            id="result-rank"
+            type="number"
+            min="1"
+            placeholder="Example: 1"
+          >
+
+          <label for="result-remarks">Remarks</label>
+          <textarea
+            id="result-remarks"
+            rows="2"
+            placeholder="Optional result details..."
+          ></textarea>
+
+          <label class="checkbox-row">
+            <input id="result-published" type="checkbox">
+            Publish this result
+          </label>
+
+          <button type="submit" class="primary-btn">
+            Save Player Result
           </button>
 
-          <h3 id="official-wheel-admin-result">
-            No official result yet.
-          </h3>
+        </form>
+
+        <p id="tournament-result-message" role="status"></p>
+      </div>
+
+
+      <!-- TOURNAMENT LEADERBOARD MANAGEMENT -->
+
+      <div class="events-section">
+        <div class="eyebrow">LEADERBOARD CONTROL</div>
+        <h3>Tournament Leaderboard</h3>
+
+        <label for="leaderboard-tournament">
+          Select Tournament
+        </label>
+
+        <select id="leaderboard-tournament">
+          <option value="">Select tournament</option>
+        </select>
+
+        <div id="admin-tournament-leaderboard" class="event-grid">
+          <div class="loading-card">
+            Select a tournament to view its leaderboard.
+          </div>
         </div>
-      </section>
+
+        <p id="leaderboard-message" role="status"></p>
+      </div>
 
     </section>
-  </main>
 
 
-  <footer>
-    <div class="logo">Event<span>X</span></div>
-    <p>EventX Admin Panel</p>
-    <p>© 2026 EventX. All rights reserved.</p>
-  </footer>
+    <!-- =====================================
+         PRIVATE LUCKY WHEEL ADMIN
+    ====================================== -->
+
+    <section id="lucky-wheel-admin" class="events-section">
+
+      <div class="eyebrow">PRIVATE ADMIN CONTROL</div>
+      <h2>Lucky Wheel Management</h2>
+
+      <p>Manage Lucky Wheel names and official results. This section is Admin-only.</p>
+
+      <form id="wheel-name-form" class="event-card">
+
+        <label for="wheel-name-input">Add Name</label>
+        <input
+          id="wheel-name-input"
+          type="text"
+          maxlength="60"
+          placeholder="Enter a name"
+          required
+        >
+
+        <button type="submit" class="primary-btn">
+          Add Name to Wheel
+        </button>
+
+      </form>
+
+      <p id="wheel-message" role="status"></p>
+
+      <h3>Wheel Names</h3>
+
+      <div id="wheel-name-list" class="event-grid">
+        <div class="loading-card">Loading names...</div>
+      </div>
+
+      <div class="event-card">
+        <h3>Official Spin</h3>
+
+        <p>
+          The official result is saved in the database.
+          Only the Admin can manage this wheel.
+        </p>
+
+        <button
+          id="official-spin-btn"
+          class="primary-btn"
+          type="button"
+        >
+          Spin Official Wheel
+        </button>
+
+        <h3 id="official-wheel-admin-result">
+          No official result yet.
+        </h3>
+      </div>
+
+    </section>
+
+  </section>
+
+</main>
+
+
+<footer>
+  <div class="logo">Event<span>X</span></div>
+  <p>EventX Admin Panel</p>
+  <p>© 2026 EventX. All rights reserved.</p>
+</footer>
 
 </body>
 </html>
