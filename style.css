@@ -465,7 +465,7 @@ img {
 }
 
 .tournament-category.active {
-  color: #111522;
+  color: #FFFAA0;
   background: var(--gold);
   border-color: var(--gold);
 }
