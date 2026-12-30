@@ -3,6 +3,7 @@ const loginSection = document.getElementById("login-section");
 const dashboard = document.getElementById("dashboard");
 const loginForm = document.getElementById("admin-login");
 const logoutButton = document.getElementById("logout-btn");
+
 const eventList = document.getElementById("admin-event-list");
 const createEventForm = document.getElementById("create-event-form");
 const questionForm = document.getElementById("add-question-form");
@@ -13,6 +14,12 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 let adminEvents = [];
+let adminTournaments = [];
+
+
+// =========================================
+// COMMON HELPERS
+// =========================================
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -32,6 +39,31 @@ function showMessage(id, message, isError = false) {
   element.style.color = isError ? "#ff7777" : "#24c8e8";
 }
 
+function formatDate(value) {
+  if (!value) return "Not set";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "Not set";
+
+  return date.toLocaleString();
+}
+
+function getValue(id) {
+  return document.getElementById(id)?.value?.trim() || "";
+}
+
+function getChecked(id) {
+  return Boolean(document.getElementById(id)?.checked);
+}
+
+function setLoading(id, message) {
+  const element = document.getElementById(id);
+  if (element) {
+    element.innerHTML = `<div class="loading-card">${safe(message)}</div>`;
+  }
+}
+
 function setLoggedIn(user) {
   loginSection.classList.add("hidden");
   dashboard.classList.remove("hidden");
@@ -40,6 +72,7 @@ function setLoggedIn(user) {
     user.email || "Admin";
 
   loadAdminEvents();
+  loadAdminTournaments();
   loadWheelNames();
   loadOfficialWheelResult();
 }
@@ -47,8 +80,15 @@ function setLoggedIn(user) {
 function setLoggedOut() {
   dashboard.classList.add("hidden");
   loginSection.classList.remove("hidden");
+
   adminEvents = [];
+  adminTournaments = [];
 }
+
+
+// =========================================
+// ADMIN AUTHENTICATION
+// =========================================
 
 async function checkAdmin() {
   const { data: sessionData } = await db.auth.getSession();
@@ -68,26 +108,23 @@ async function checkAdmin() {
   if (error || !data) {
     await db.auth.signOut();
     setLoggedOut();
+
     showMessage(
       "login-message",
       "This account does not have EventX admin permission.",
       true
     );
+
     return;
   }
 
   setLoggedIn(user);
 }
 
-
-// =========================================
-// ADMIN LOGIN
-// =========================================
-
 loginForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const email = document.getElementById("admin-email").value.trim();
+  const email = getValue("admin-email");
   const password = document.getElementById("admin-password").value;
 
   showMessage("login-message", "Logging in...");
@@ -110,22 +147,19 @@ loginForm.addEventListener("submit", async event => {
 
   if (adminError || !admin) {
     await db.auth.signOut();
+
     showMessage(
       "login-message",
       "You are not registered as an EventX admin.",
       true
     );
+
     return;
   }
 
   showMessage("login-message", "Login successful.");
   setLoggedIn(data.user);
 });
-
-
-// =========================================
-// ADMIN LOGOUT
-// =========================================
 
 logoutButton.addEventListener("click", async () => {
   const { error } = await db.auth.signOut();
@@ -140,7 +174,7 @@ logoutButton.addEventListener("click", async () => {
 
 
 // =========================================
-// LOAD EVENTS
+// EVENTS: LOAD AND MANAGE
 // =========================================
 
 async function loadAdminEvents() {
@@ -164,24 +198,24 @@ async function loadAdminEvents() {
     eventList.innerHTML =
       '<div class="loading-card">No events created yet.</div>';
   } else {
-    eventList.innerHTML = adminEvents.map(event => `
+    eventList.innerHTML = adminEvents.map(item => `
       <article class="event-card">
-        <span class="event-status">${safe((event.status || "").toUpperCase())}</span>
-        <h3>${safe(event.title)}</h3>
-        <p>${safe(event.description)}</p>
-        <p><strong>Event Code:</strong> ${safe(event.event_code)}</p>
-        <p><strong>Prize:</strong> ${safe(event.prize || "Not announced")}</p>
-        <p><strong>Start:</strong> ${safe(event.start_at || "Not set")}</p>
-        <p><strong>End:</strong> ${safe(event.end_at || "Not set")}</p>
+        <span class="event-status">${safe((item.status || "").toUpperCase())}</span>
+        <h3>${safe(item.title)}</h3>
+        <p>${safe(item.description)}</p>
+        <p><strong>Event Code:</strong> ${safe(item.event_code)}</p>
+        <p><strong>Prize:</strong> ${safe(item.prize || "Not announced")}</p>
+        <p><strong>Start:</strong> ${safe(formatDate(item.start_at))}</p>
+        <p><strong>End:</strong> ${safe(formatDate(item.end_at))}</p>
 
         ${
-          event.status === "open"
+          item.status === "open"
           ? `<button class="secondary-btn"
               data-event-action="closed"
-              data-event-id="${safe(event.id)}">CLOSE EVENT</button>`
+              data-event-id="${safe(item.id)}">CLOSE EVENT</button>`
           : `<button class="primary-btn"
               data-event-action="open"
-              data-event-id="${safe(event.id)}">OPEN EVENT</button>`
+              data-event-id="${safe(item.id)}">OPEN EVENT</button>`
         }
       </article>
     `).join("");
@@ -191,8 +225,8 @@ async function loadAdminEvents() {
 }
 
 function updateEventSelects() {
-  const options = adminEvents.map(event => `
-    <option value="${safe(event.id)}">${safe(event.title)}</option>
+  const options = adminEvents.map(item => `
+    <option value="${safe(item.id)}">${safe(item.title)}</option>
   `).join("");
 
   document.getElementById("question-event").innerHTML =
@@ -202,21 +236,16 @@ function updateEventSelects() {
     '<option value="">Select an event</option>' + options;
 }
 
-
-// =========================================
-// CREATE EVENT
-// =========================================
-
 createEventForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const title = document.getElementById("event-title").value.trim();
-  const description = document.getElementById("event-description").value.trim();
-  const prize = document.getElementById("event-prize").value.trim();
-  const eventCode = document.getElementById("event-code").value.trim().toUpperCase();
+  const title = getValue("event-title");
+  const description = getValue("event-description");
+  const prize = getValue("event-prize");
+  const eventCode = getValue("event-code").toUpperCase();
 
-  const startValue = document.getElementById("event-start").value;
-  const endValue = document.getElementById("event-end").value;
+  const startValue = getValue("event-start");
+  const endValue = getValue("event-end");
 
   const startAt = new Date(startValue);
   const endAt = new Date(endValue);
@@ -228,7 +257,11 @@ createEventForm.addEventListener("submit", async event => {
     Number.isNaN(endAt.getTime()) ||
     endAt <= startAt
   ) {
-    showMessage("create-event-message", "Please select valid start and end times.", true);
+    showMessage(
+      "create-event-message",
+      "Please select valid start and end times.",
+      true
+    );
     return;
   }
 
@@ -265,11 +298,6 @@ createEventForm.addEventListener("submit", async event => {
 
   await loadAdminEvents();
 });
-
-
-// =========================================
-// OPEN / CLOSE EVENTS
-// =========================================
 
 eventList.addEventListener("click", async event => {
   const button = event.target.closest("[data-event-action]");
@@ -322,13 +350,21 @@ function setupImagePreview(inputId, previewId) {
 
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       input.value = "";
-      showMessage("question-message", "Only JPG, PNG and WEBP images are allowed.", true);
+      showMessage(
+        "question-message",
+        "Only JPG, PNG and WEBP images are allowed.",
+        true
+      );
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
       input.value = "";
-      showMessage("question-message", "Image size must be 5 MB or less.", true);
+      showMessage(
+        "question-message",
+        "Image size must be 5 MB or less.",
+        true
+      );
       return;
     }
 
@@ -355,7 +391,7 @@ setupImagePreview("question-image", "question-image-preview");
 
 
 // =========================================
-// UPLOAD IMAGE TO SUPABASE STORAGE
+// IMAGE UPLOAD
 // =========================================
 
 async function uploadQuestionImage(file) {
@@ -381,8 +417,7 @@ async function uploadQuestionImage(file) {
     throw new Error("Unsupported image type.");
   }
 
-  const filePath =
-    `${crypto.randomUUID()}.${extension}`;
+  const filePath = `${crypto.randomUUID()}.${extension}`;
 
   const { error } = await db.storage
     .from(IMAGE_BUCKET)
@@ -403,7 +438,7 @@ async function uploadQuestionImage(file) {
 
 
 // =========================================
-// ADD QUESTIONS WITH IMAGES
+// ADD QUESTIONS
 // =========================================
 
 questionForm.addEventListener("submit", async event => {
@@ -411,26 +446,19 @@ questionForm.addEventListener("submit", async event => {
 
   const submitButton = questionForm.querySelector('button[type="submit"]');
 
-  const eventId = document.getElementById("question-event").value;
-  const questionText = document.getElementById("question-text").value.trim();
+  const eventId = getValue("question-event");
+  const questionText = getValue("question-text");
 
   const options = [0, 1, 2, 3].map(index =>
-    document.getElementById(`option-${index}`).value.trim()
+    getValue(`option-${index}`)
   );
 
-  const correctAnswer = Number(
-    document.getElementById("correct-answer").value
-  );
+  const correctAnswer = Number(getValue("correct-answer"));
+  const points = Number(getValue("question-points"));
+  const timerSeconds = Number(getValue("question-timer"));
 
-  const points = Number(
-    document.getElementById("question-points").value
-  );
-
-  const timerSeconds = Number(
-    document.getElementById("question-timer").value
-  );
-
-  const questionFile = document.getElementById("question-image").files?.[0] || null;
+  const questionFile =
+    document.getElementById("question-image").files?.[0] || null;
 
   const optionFiles = [0, 1, 2, 3].map(index =>
     document.getElementById(`option-image-${index}`).files?.[0] || null
@@ -442,7 +470,11 @@ questionForm.addEventListener("submit", async event => {
   }
 
   if (!questionText && !questionFile) {
-    showMessage("question-message", "Enter question text or upload a question image.", true);
+    showMessage(
+      "question-message",
+      "Enter question text or upload a question image.",
+      true
+    );
     return;
   }
 
@@ -462,8 +494,16 @@ questionForm.addEventListener("submit", async event => {
     return;
   }
 
-  if (!Number.isInteger(timerSeconds) || timerSeconds < 5 || timerSeconds > 600) {
-    showMessage("question-message", "Timer must be between 5 and 600 seconds.", true);
+  if (
+    !Number.isInteger(timerSeconds) ||
+    timerSeconds < 5 ||
+    timerSeconds > 600
+  ) {
+    showMessage(
+      "question-message",
+      "Timer must be between 5 and 600 seconds.",
+      true
+    );
     return;
   }
 
@@ -471,12 +511,20 @@ questionForm.addEventListener("submit", async event => {
 
   for (const file of allFiles) {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      showMessage("question-message", "Only JPG, PNG and WEBP images are allowed.", true);
+      showMessage(
+        "question-message",
+        "Only JPG, PNG and WEBP images are allowed.",
+        true
+      );
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE) {
-      showMessage("question-message", "Each image must be 5 MB or less.", true);
+      showMessage(
+        "question-message",
+        "Each image must be 5 MB or less.",
+        true
+      );
       return;
     }
   }
@@ -486,7 +534,6 @@ questionForm.addEventListener("submit", async event => {
 
   try {
     const questionImageUrl = await uploadQuestionImage(questionFile);
-
     const optionImageUrls = [];
 
     for (const file of optionFiles) {
@@ -522,7 +569,11 @@ questionForm.addEventListener("submit", async event => {
     });
 
   } catch (error) {
-    showMessage("question-message", error.message || "Unable to add question.", true);
+    showMessage(
+      "question-message",
+      error.message || "Unable to add question.",
+      true
+    );
   } finally {
     submitButton.disabled = false;
   }
@@ -530,7 +581,7 @@ questionForm.addEventListener("submit", async event => {
 
 
 // =========================================
-// RESULTS AND QUESTION ANALYTICS
+// EVENT RESULTS AND ANALYTICS
 // =========================================
 
 resultsEvent.addEventListener("change", async () => {
@@ -541,29 +592,37 @@ resultsEvent.addEventListener("change", async () => {
   const analyticsBox = document.getElementById("question-analytics-list");
 
   if (!eventId) {
-    participantBox.innerHTML = '<div class="loading-card">Select an event.</div>';
+    participantBox.innerHTML =
+      '<div class="loading-card">Select an event.</div>';
+
     summaryBox.innerHTML = "";
-    analyticsBox.innerHTML = '<div class="loading-card">Select an event.</div>';
+
+    analyticsBox.innerHTML =
+      '<div class="loading-card">Select an event.</div>';
+
     return;
   }
 
-  participantBox.innerHTML = '<div class="loading-card">Loading results...</div>';
-  analyticsBox.innerHTML = '<div class="loading-card">Loading analytics...</div>';
+  setLoading("participant-results", "Loading results...");
+  setLoading("question-analytics-list", "Loading analytics...");
 
-  const [participantsResult, submissionsResult, questionsResult] =
-    await Promise.all([
-      db.from("participants")
-        .select("id,name,score,joined_at")
-        .eq("event_id", eventId),
+  const [
+    participantsResult,
+    submissionsResult,
+    questionsResult
+  ] = await Promise.all([
+    db.from("participants")
+      .select("id,name,score,joined_at")
+      .eq("event_id", eventId),
 
-      db.from("submissions")
-        .select("participant_id,answers,score,submitted_at")
-        .eq("event_id", eventId),
+    db.from("submissions")
+      .select("participant_id,answers,score,submitted_at")
+      .eq("event_id", eventId),
 
-      db.from("questions")
-        .select("id,question_text,question_image_url,options,option_image_urls,correct_answer,points")
-        .eq("event_id", eventId)
-    ]);
+    db.from("questions")
+      .select("id,question_text,question_image_url,options,option_image_urls,correct_answer,points")
+      .eq("event_id", eventId)
+  ]);
 
   const errors = [
     participantsResult.error,
@@ -574,8 +633,10 @@ resultsEvent.addEventListener("change", async () => {
   if (errors.length) {
     participantBox.innerHTML =
       `<div class="loading-card">${safe(errors[0].message)}</div>`;
+
     analyticsBox.innerHTML =
       `<div class="loading-card">${safe(errors[0].message)}</div>`;
+
     return;
   }
 
@@ -589,16 +650,25 @@ resultsEvent.addEventListener("change", async () => {
 
   const leaderboard = participants.map(person => {
     const submission = submissionMap.get(person.id);
-    const answers = Array.isArray(submission?.answers) ? submission.answers : [];
+
+    const answers = Array.isArray(submission?.answers)
+      ? submission.answers
+      : [];
 
     let correct = 0;
     let wrong = 0;
     let unanswered = 0;
 
     questions.forEach(question => {
-      const answer = answers.find(item => item.question_id === question.id);
+      const answer = answers.find(
+        item => item.question_id === question.id
+      );
 
-      if (!answer || !Number.isInteger(answer.answer_index) || answer.answer_index < 0) {
+      if (
+        !answer ||
+        !Number.isInteger(answer.answer_index) ||
+        answer.answer_index < 0
+      ) {
         unanswered++;
       } else if (answer.answer_index === question.correct_answer) {
         correct++;
@@ -622,10 +692,12 @@ resultsEvent.addEventListener("change", async () => {
       <h3>${participants.length}</h3>
       <p>Total Participants</p>
     </article>
+
     <article class="event-card">
       <h3>${submissions.length}</h3>
       <p>Submitted Quizzes</p>
     </article>
+
     <article class="event-card">
       <h3>${questions.length}</h3>
       <p>Total Questions</p>
@@ -633,26 +705,30 @@ resultsEvent.addEventListener("change", async () => {
   `;
 
   if (!leaderboard.length) {
-    participantBox.innerHTML = '<div class="loading-card">No participants yet.</div>';
+    participantBox.innerHTML =
+      '<div class="loading-card">No participants yet.</div>';
   } else {
     participantBox.innerHTML = leaderboard.map((person, index) => `
       <article class="event-card">
         <span class="event-status">
           ${index === 0 && person.submitted ? "TOP SCORE" : "PARTICIPANT"}
         </span>
+
         <h3>#${index + 1} ${safe(person.name)}</h3>
         <p><strong>Score:</strong> ${safe(person.score)}</p>
         <p><strong>Correct:</strong> ${person.correct}</p>
         <p><strong>Wrong:</strong> ${person.wrong}</p>
         <p><strong>Unanswered:</strong> ${person.unanswered}</p>
         <p><strong>Status:</strong> ${person.submitted ? "Submitted" : "Not submitted"}</p>
-        <p><strong>Joined:</strong> ${safe(person.joined_at)}</p>
+        <p><strong>Joined:</strong> ${safe(formatDate(person.joined_at))}</p>
       </article>
     `).join("");
   }
 
   if (!questions.length) {
-    analyticsBox.innerHTML = '<div class="loading-card">No questions added yet.</div>';
+    analyticsBox.innerHTML =
+      '<div class="loading-card">No questions added yet.</div>';
+
     return;
   }
 
@@ -666,7 +742,11 @@ resultsEvent.addEventListener("change", async () => {
         ? submission.answers.find(item => item.question_id === question.id)
         : null;
 
-      if (!answer || !Number.isInteger(answer.answer_index) || answer.answer_index < 0) {
+      if (
+        !answer ||
+        !Number.isInteger(answer.answer_index) ||
+        answer.answer_index < 0
+      ) {
         return;
       }
 
@@ -686,6 +766,7 @@ resultsEvent.addEventListener("change", async () => {
     return `
       <article class="event-card">
         <span class="event-status">QUESTION ${index + 1}</span>
+
         <h3>${safe(question.question_text || "Image question")}</h3>
 
         ${question.question_image_url
@@ -699,11 +780,692 @@ resultsEvent.addEventListener("change", async () => {
         <p><strong>Wrong:</strong> ${wrong}</p>
         <p><strong>Not answered:</strong> ${submissions.length - answered}</p>
         <p><strong>Correct rate:</strong> ${correctPercent}%</p>
-        <p><strong>Points:</strong> ${question.points}</p>
+        <p><strong>Points:</strong> ${safe(question.points)}</p>
       </article>
     `;
   }).join("");
 });
+
+
+// =========================================
+// TOURNAMENT: LOAD
+// =========================================
+
+async function loadAdminTournaments() {
+  setLoading("admin-tournament-list", "Loading tournaments...");
+
+  const { data, error } = await db
+    .from("tournaments")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    setLoading("admin-tournament-list", error.message);
+    showMessage("tournament-action-message", error.message, true);
+    return;
+  }
+
+  adminTournaments = data || [];
+
+  updateTournamentSelects();
+  renderAdminTournaments();
+}
+
+function updateTournamentSelects() {
+  const options = adminTournaments.map(item => `
+    <option value="${safe(item.id)}">${safe(item.title)}</option>
+  `).join("");
+
+  const selectIds = [
+    "registration-tournament",
+    "result-tournament",
+    "leaderboard-tournament"
+  ];
+
+  selectIds.forEach(id => {
+    const select = document.getElementById(id);
+    if (!select) return;
+
+    const oldValue = select.value;
+
+    select.innerHTML =
+      '<option value="">Select tournament</option>' + options;
+
+    if (adminTournaments.some(item => item.id === oldValue)) {
+      select.value = oldValue;
+    }
+  });
+}
+
+
+// =========================================
+// TOURNAMENT: DISPLAY ADMIN CARDS
+// =========================================
+
+function renderAdminTournaments() {
+  const list = document.getElementById("admin-tournament-list");
+
+  if (!adminTournaments.length) {
+    list.innerHTML =
+      '<div class="loading-card">No tournaments created yet.</div>';
+    return;
+  }
+
+  list.innerHTML = adminTournaments.map(item => `
+    <article class="event-card">
+      <span class="event-status">
+        ${safe((item.status || "").toUpperCase())}
+      </span>
+
+      <h3>${safe(item.title)}</h3>
+
+      <p><strong>Game:</strong> ${safe(item.game_name)}</p>
+      <p>${safe(item.description || "")}</p>
+
+      <p><strong>Start:</strong> ${safe(formatDate(item.start_at))}</p>
+      <p><strong>End:</strong> ${safe(formatDate(item.end_at))}</p>
+
+      <p><strong>Registration:</strong>
+        ${item.registration_open ? "Open" : "Closed"}
+      </p>
+
+      <p><strong>Website:</strong>
+        ${item.is_published ? "Published" : "Hidden"}
+      </p>
+
+      <p><strong>First Prize:</strong> ${safe(item.first_prize || "Not set")}</p>
+      <p><strong>Second Prize:</strong> ${safe(item.second_prize || "Not set")}</p>
+      <p><strong>Third Prize:</strong> ${safe(item.third_prize || "Not set")}</p>
+
+      <button
+        type="button"
+        class="secondary-btn"
+        data-tournament-registration="${safe(item.id)}">
+        VIEW REGISTRATIONS
+      </button>
+
+      <button
+        type="button"
+        class="secondary-btn"
+        data-tournament-toggle-registration="${safe(item.id)}">
+        ${item.registration_open ? "CLOSE REGISTRATION" : "OPEN REGISTRATION"}
+      </button>
+
+      <button
+        type="button"
+        class="secondary-btn"
+        data-tournament-toggle-publish="${safe(item.id)}">
+        ${item.is_published ? "UNPUBLISH" : "PUBLISH"}
+      </button>
+
+      <button
+        type="button"
+        class="primary-btn"
+        data-tournament-status="${safe(item.id)}">
+        CHANGE STATUS
+      </button>
+    </article>
+  `).join("");
+}
+
+
+// =========================================
+// TOURNAMENT: CREATE
+// =========================================
+
+const createTournamentForm =
+  document.getElementById("create-tournament-form");
+
+createTournamentForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const title = getValue("tournament-title");
+  const gameName = getValue("tournament-game");
+
+  const description = getValue("tournament-description");
+  const rules = getValue("tournament-rules");
+
+  const startValue = getValue("tournament-start");
+  const endValue = getValue("tournament-end");
+
+  const status = getValue("tournament-status");
+
+  const firstPrize = getValue("first-prize");
+  const secondPrize = getValue("second-prize");
+  const thirdPrize = getValue("third-prize");
+
+  const registrationOpen =
+    getChecked("tournament-registration-open");
+
+  const published =
+    getChecked("tournament-published");
+
+  if (!title || !gameName) {
+    showMessage(
+      "tournament-create-message",
+      "Tournament name and game are required.",
+      true
+    );
+    return;
+  }
+
+  let startAt = null;
+  let endAt = null;
+
+  if (startValue) {
+    startAt = new Date(startValue);
+
+    if (Number.isNaN(startAt.getTime())) {
+      showMessage(
+        "tournament-create-message",
+        "Invalid tournament start date.",
+        true
+      );
+      return;
+    }
+  }
+
+  if (endValue) {
+    endAt = new Date(endValue);
+
+    if (Number.isNaN(endAt.getTime())) {
+      showMessage(
+        "tournament-create-message",
+        "Invalid tournament end date.",
+        true
+      );
+      return;
+    }
+  }
+
+  if (startAt && endAt && endAt <= startAt) {
+    showMessage(
+      "tournament-create-message",
+      "End date must be after start date.",
+      true
+    );
+    return;
+  }
+
+  showMessage(
+    "tournament-create-message",
+    "Creating tournament..."
+  );
+
+  const button = createTournamentForm.querySelector(
+    'button[type="submit"]'
+  );
+
+  button.disabled = true;
+
+  const { error } = await db
+    .from("tournaments")
+    .insert({
+      title,
+      game_name: gameName,
+      description,
+      rules,
+      status,
+      start_at: startAt ? startAt.toISOString() : null,
+      end_at: endAt ? endAt.toISOString() : null,
+      registration_open: registrationOpen,
+      is_published: published,
+      first_prize: firstPrize,
+      second_prize: secondPrize,
+      third_prize: thirdPrize
+    });
+
+  button.disabled = false;
+
+  if (error) {
+    showMessage(
+      "tournament-create-message",
+      error.message,
+      true
+    );
+    return;
+  }
+
+  showMessage(
+    "tournament-create-message",
+    "Tournament created successfully!"
+  );
+
+  createTournamentForm.reset();
+
+  document.getElementById("tournament-registration-open").checked = true;
+  document.getElementById("tournament-published").checked = true;
+
+  await loadAdminTournaments();
+});
+
+
+// =========================================
+// TOURNAMENT: ADMIN ACTIONS
+// =========================================
+
+document.getElementById("admin-tournament-list")
+  .addEventListener("click", async event => {
+
+    const registrationButton =
+      event.target.closest("[data-tournament-registration]");
+
+    const registrationToggle =
+      event.target.closest("[data-tournament-toggle-registration]");
+
+    const publishToggle =
+      event.target.closest("[data-tournament-toggle-publish]");
+
+    const statusButton =
+      event.target.closest("[data-tournament-status]");
+
+    if (registrationButton) {
+      const id = registrationButton.dataset.tournamentRegistration;
+
+      const select = document.getElementById("registration-tournament");
+      select.value = id;
+
+      await loadTournamentRegistrations(id);
+
+      document.getElementById("registration-tournament")
+        .scrollIntoView({ behavior: "smooth", block: "center" });
+
+      return;
+    }
+
+    if (registrationToggle) {
+      const id = registrationToggle.dataset.tournamentToggleRegistration;
+      const tournament = adminTournaments.find(item => item.id === id);
+
+      if (!tournament) return;
+
+      const newValue = !tournament.registration_open;
+
+      if (!confirm(
+        `${newValue ? "Open" : "Close"} registration for ${tournament.title}?`
+      )) return;
+
+      registrationToggle.disabled = true;
+
+      const { error } = await db
+        .from("tournaments")
+        .update({ registration_open: newValue })
+        .eq("id", id);
+
+      if (error) {
+        showMessage("tournament-action-message", error.message, true);
+      } else {
+        showMessage(
+          "tournament-action-message",
+          `Registration ${newValue ? "opened" : "closed"}.`
+        );
+      }
+
+      await loadAdminTournaments();
+      return;
+    }
+
+    if (publishToggle) {
+      const id = publishToggle.dataset.tournamentTogglePublish;
+      const tournament = adminTournaments.find(item => item.id === id);
+
+      if (!tournament) return;
+
+      const newValue = !tournament.is_published;
+
+      if (!confirm(
+        `${newValue ? "Publish" : "Unpublish"} ${tournament.title}?`
+      )) return;
+
+      publishToggle.disabled = true;
+
+      const { error } = await db
+        .from("tournaments")
+        .update({ is_published: newValue })
+        .eq("id", id);
+
+      if (error) {
+        showMessage("tournament-action-message", error.message, true);
+      } else {
+        showMessage(
+          "tournament-action-message",
+          `Tournament ${newValue ? "published" : "unpublished"}.`
+        );
+      }
+
+      await loadAdminTournaments();
+      return;
+    }
+
+    if (statusButton) {
+      const id = statusButton.dataset.tournamentStatus;
+      const tournament = adminTournaments.find(item => item.id === id);
+
+      if (!tournament) return;
+
+      const options = ["upcoming", "live", "completed"];
+
+      const currentIndex = options.indexOf(tournament.status);
+      const nextStatus = options[(currentIndex + 1) % options.length];
+
+      if (!confirm(
+        `Change ${tournament.title} status to ${nextStatus.toUpperCase()}?`
+      )) return;
+
+      statusButton.disabled = true;
+
+      const { error } = await db
+        .from("tournaments")
+        .update({ status: nextStatus })
+        .eq("id", id);
+
+      if (error) {
+        showMessage("tournament-action-message", error.message, true);
+      } else {
+        showMessage(
+          "tournament-action-message",
+          `Tournament status changed to ${nextStatus}.`
+        );
+      }
+
+      await loadAdminTournaments();
+    }
+  });
+
+
+// =========================================
+// TOURNAMENT: LOAD REGISTRATIONS
+// =========================================
+
+async function loadTournamentRegistrations(tournamentId) {
+  const list = document.getElementById("tournament-registration-list");
+
+  if (!tournamentId) {
+    list.innerHTML =
+      '<div class="loading-card">Select a tournament.</div>';
+    return;
+  }
+
+  list.innerHTML =
+    '<div class="loading-card">Loading registrations...</div>';
+
+  const { data, error } = await db
+    .from("tournament_registrations")
+    .select("id,player_name,game_player_id,created_at")
+    .eq("tournament_id", tournamentId)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    list.innerHTML =
+      `<div class="loading-card">${safe(error.message)}</div>`;
+    return;
+  }
+
+  if (!data || !data.length) {
+    list.innerHTML =
+      '<div class="loading-card">No players registered yet.</div>';
+    return;
+  }
+
+  list.innerHTML = data.map(player => `
+    <article class="event-card">
+      <span class="event-status">REGISTERED PLAYER</span>
+
+      <h3>${safe(player.player_name)}</h3>
+
+      <p>
+        <strong>Game ID:</strong>
+        ${safe(player.game_player_id)}
+      </p>
+
+      <p>
+        <strong>Registration:</strong>
+        ${safe(formatDate(player.created_at))}
+      </p>
+
+      <button
+        type="button"
+        class="secondary-btn"
+        data-use-player="${safe(player.id)}"
+        data-player-name="${safe(player.player_name)}"
+        data-player-game-id="${safe(player.game_player_id)}">
+        ENTER RESULT
+      </button>
+    </article>
+  `).join("");
+}
+
+document.getElementById("registration-tournament")
+  .addEventListener("change", async event => {
+    await loadTournamentRegistrations(event.target.value);
+  });
+
+document.getElementById("tournament-registration-list")
+  .addEventListener("click", event => {
+    const button = event.target.closest("[data-use-player]");
+    if (!button) return;
+
+    const tournamentId =
+      document.getElementById("registration-tournament").value;
+
+    document.getElementById("result-tournament").value = tournamentId;
+
+    document.getElementById("result-player-name").value =
+      button.dataset.playerName;
+
+    document.getElementById("result-game-player-id").value =
+      button.dataset.playerGameId;
+
+    document.getElementById("result-points").value = 0;
+    document.getElementById("result-rank").value = "";
+    document.getElementById("result-remarks").value = "";
+    document.getElementById("result-published").checked = false;
+
+    document.getElementById("tournament-result-form")
+      .scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+
+// =========================================
+// TOURNAMENT: SAVE / UPDATE PLAYER RESULT
+// =========================================
+
+document.getElementById("tournament-result-form")
+  .addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const tournamentId = getValue("result-tournament");
+    const playerName = getValue("result-player-name");
+    const gamePlayerId = getValue("result-game-player-id");
+
+    const points = Number(getValue("result-points"));
+    const rankValue = getValue("result-rank");
+
+    const rank = rankValue ? Number(rankValue) : null;
+
+    const remarks = getValue("result-remarks");
+    const published = getChecked("result-published");
+
+    if (!tournamentId || !playerName || !gamePlayerId) {
+      showMessage(
+        "tournament-result-message",
+        "Tournament, player name and Game ID are required.",
+        true
+      );
+      return;
+    }
+
+    if (!Number.isFinite(points) || points < 0) {
+      showMessage(
+        "tournament-result-message",
+        "Enter valid points.",
+        true
+      );
+      return;
+    }
+
+    if (
+      rank !== null &&
+      (!Number.isInteger(rank) || rank < 1)
+    ) {
+      showMessage(
+        "tournament-result-message",
+        "Rank must be a positive whole number.",
+        true
+      );
+      return;
+    }
+
+    const button = event.currentTarget.querySelector(
+      'button[type="submit"]'
+    );
+
+    button.disabled = true;
+
+    showMessage(
+      "tournament-result-message",
+      "Saving player result..."
+    );
+
+    const resultData = {
+      tournament_id: tournamentId,
+      player_name: playerName,
+      game_player_id: gamePlayerId,
+      points,
+      rank,
+      remarks,
+      is_published: published
+    };
+
+    const { error } = await db
+      .from("tournament_results")
+      .upsert(resultData, {
+        onConflict: "tournament_id,game_player_id"
+      });
+
+    button.disabled = false;
+
+    if (error) {
+      showMessage(
+        "tournament-result-message",
+        error.message,
+        true
+      );
+      return;
+    }
+
+    showMessage(
+      "tournament-result-message",
+      "Player result saved successfully!"
+    );
+
+    await loadTournamentLeaderboard(tournamentId);
+  });
+
+
+// =========================================
+// TOURNAMENT: LEADERBOARD
+// =========================================
+
+async function loadTournamentLeaderboard(tournamentId) {
+  const list = document.getElementById("admin-tournament-leaderboard");
+
+  if (!tournamentId) {
+    list.innerHTML =
+      '<div class="loading-card">Select a tournament.</div>';
+    return;
+  }
+
+  list.innerHTML =
+    '<div class="loading-card">Loading leaderboard...</div>';
+
+  const { data, error } = await db
+    .from("tournament_results")
+    .select("id,player_name,game_player_id,points,rank,remarks,is_published")
+    .eq("tournament_id", tournamentId)
+    .order("points", { ascending: false });
+
+  if (error) {
+    list.innerHTML =
+      `<div class="loading-card">${safe(error.message)}</div>`;
+    return;
+  }
+
+  if (!data || !data.length) {
+    list.innerHTML =
+      '<div class="loading-card">No player results entered yet.</div>';
+    return;
+  }
+
+  list.innerHTML = data.map(player => `
+    <article class="event-card">
+      <span class="event-status">
+        ${player.is_published ? "PUBLISHED" : "DRAFT"}
+      </span>
+
+      <h3>${safe(player.player_name)}</h3>
+
+      <p><strong>Game ID:</strong> ${safe(player.game_player_id)}</p>
+      <p><strong>Points:</strong> ${safe(player.points)}</p>
+      <p><strong>Rank:</strong> ${safe(player.rank ?? "Not assigned")}</p>
+      <p><strong>Remarks:</strong> ${safe(player.remarks || "None")}</p>
+
+      <button
+        type="button"
+        class="secondary-btn"
+        data-result-toggle="${safe(player.id)}"
+        data-result-published="${player.is_published}">
+        ${player.is_published ? "UNPUBLISH RESULT" : "PUBLISH RESULT"}
+      </button>
+    </article>
+  `).join("");
+}
+
+document.getElementById("leaderboard-tournament")
+  .addEventListener("change", async event => {
+    await loadTournamentLeaderboard(event.target.value);
+  });
+
+document.getElementById("admin-tournament-leaderboard")
+  .addEventListener("click", async event => {
+
+    const button = event.target.closest("[data-result-toggle]");
+    if (!button) return;
+
+    const id = button.dataset.resultToggle;
+    const currentlyPublished =
+      button.dataset.resultPublished === "true";
+
+    const newValue = !currentlyPublished;
+
+    if (!confirm(
+      `${newValue ? "Publish" : "Unpublish"} this player's result?`
+    )) return;
+
+    button.disabled = true;
+
+    const { error } = await db
+      .from("tournament_results")
+      .update({ is_published: newValue })
+      .eq("id", id);
+
+    if (error) {
+      showMessage("leaderboard-message", error.message, true);
+      button.disabled = false;
+      return;
+    }
+
+    showMessage(
+      "leaderboard-message",
+      `Result ${newValue ? "published" : "unpublished"}.`
+    );
+
+    const tournamentId =
+      document.getElementById("leaderboard-tournament").value;
+
+    await loadTournamentLeaderboard(tournamentId);
+  });
 
 
 // =========================================
@@ -714,7 +1476,8 @@ async function loadWheelNames() {
   const list = document.getElementById("wheel-name-list");
   if (!list) return;
 
-  list.innerHTML = '<div class="loading-card">Loading names...</div>';
+  list.innerHTML =
+    '<div class="loading-card">Loading names...</div>';
 
   const { data, error } = await db
     .from("wheel_names")
@@ -722,18 +1485,21 @@ async function loadWheelNames() {
     .order("created_at", { ascending: true });
 
   if (error) {
-    list.innerHTML = `<div class="loading-card">${safe(error.message)}</div>`;
+    list.innerHTML =
+      `<div class="loading-card">${safe(error.message)}</div>`;
     return;
   }
 
   if (!data || data.length === 0) {
-    list.innerHTML = '<div class="loading-card">No names added yet.</div>';
+    list.innerHTML =
+      '<div class="loading-card">No names added yet.</div>';
     return;
   }
 
   list.innerHTML = data.map(item => `
     <article class="event-card">
       <h3>${safe(item.name)}</h3>
+
       <button
         type="button"
         class="secondary-btn"
@@ -758,7 +1524,11 @@ wheelNameForm.addEventListener("submit", async event => {
   const name = input.value.trim();
 
   if (!name || name.length > 60) {
-    showMessage("wheel-message", "Enter a name between 1 and 60 characters.", true);
+    showMessage(
+      "wheel-message",
+      "Enter a name between 1 and 60 characters.",
+      true
+    );
     return;
   }
 
@@ -774,6 +1544,7 @@ wheelNameForm.addEventListener("submit", async event => {
   }
 
   input.value = "";
+
   showMessage("wheel-message", "Name added successfully!");
 
   await loadWheelNames();
@@ -784,30 +1555,33 @@ wheelNameForm.addEventListener("submit", async event => {
 // LUCKY WHEEL: DELETE NAME
 // =========================================
 
-document.getElementById("wheel-name-list").addEventListener("click", async event => {
-  const button = event.target.closest("[data-delete-wheel-name]");
-  if (!button) return;
+document.getElementById("wheel-name-list")
+  .addEventListener("click", async event => {
 
-  const id = button.dataset.deleteWheelName;
+    const button = event.target.closest("[data-delete-wheel-name]");
+    if (!button) return;
 
-  if (!confirm("Delete this name from the wheel?")) return;
+    const id = button.dataset.deleteWheelName;
 
-  button.disabled = true;
+    if (!confirm("Delete this name from the wheel?")) return;
 
-  const { error } = await db
-    .from("wheel_names")
-    .delete()
-    .eq("id", id);
+    button.disabled = true;
 
-  if (error) {
-    showMessage("wheel-message", error.message, true);
-    button.disabled = false;
-    return;
-  }
+    const { error } = await db
+      .from("wheel_names")
+      .delete()
+      .eq("id", id);
 
-  showMessage("wheel-message", "Name deleted.");
-  await loadWheelNames();
-});
+    if (error) {
+      showMessage("wheel-message", error.message, true);
+      button.disabled = false;
+      return;
+    }
+
+    showMessage("wheel-message", "Name deleted.");
+
+    await loadWheelNames();
+  });
 
 
 // =========================================
@@ -815,7 +1589,9 @@ document.getElementById("wheel-name-list").addEventListener("click", async event
 // =========================================
 
 async function loadOfficialWheelResult() {
-  const resultElement = document.getElementById("official-wheel-admin-result");
+  const resultElement =
+    document.getElementById("official-wheel-admin-result");
+
   if (!resultElement) return;
 
   const { data, error } = await db
@@ -825,7 +1601,8 @@ async function loadOfficialWheelResult() {
     .maybeSingle();
 
   if (error) {
-    resultElement.textContent = "Unable to load official result.";
+    resultElement.textContent =
+      "Unable to load official result.";
     return;
   }
 
@@ -839,10 +1616,13 @@ async function loadOfficialWheelResult() {
 // LUCKY WHEEL: OFFICIAL SPIN
 // =========================================
 
-const officialSpinButton = document.getElementById("official-spin-btn");
+const officialSpinButton =
+  document.getElementById("official-spin-btn");
 
 officialSpinButton.addEventListener("click", async () => {
-  if (!confirm("Start the official Lucky Wheel spin? The saved result will update for all visitors.")) {
+  if (!confirm(
+    "Start the official Lucky Wheel spin? The saved result will update."
+  )) {
     return;
   }
 
@@ -859,10 +1639,17 @@ officialSpinButton.addEventListener("click", async () => {
     document.getElementById("official-wheel-admin-result").textContent =
       `Official Result: ${data}`;
 
-    showMessage("wheel-message", "Official result saved successfully!");
+    showMessage(
+      "wheel-message",
+      "Official result saved successfully!"
+    );
 
   } catch (error) {
-    showMessage("wheel-message", error.message || "Official spin failed.", true);
+    showMessage(
+      "wheel-message",
+      error.message || "Official spin failed.",
+      true
+    );
   } finally {
     officialSpinButton.disabled = false;
     officialSpinButton.textContent = "Spin Official Wheel";
